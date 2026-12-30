@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>40 Punhos</title>
+<meta name="claude:search" content="40 Punhos é um jogo de cartas roguelike de luta em pixel art para celular, em português. O jogador escolhe entre 40 lutadores originais, cada um com um estilo, uma regra própria e cartas exclusivas, e atravessa três atos com mapa ramificado, relíquias, poções, cartas de afinidade e chefes.">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#07050c;color:#f4ecd8;font-family:'Silkscreen',monospace;font-size:12px}
+img,canvas{image-rendering:pixelated}
+#g{position:fixed;left:50%;top:50%;height:540px;overflow:hidden}
+#cv{position:absolute;left:0;top:0;width:100%;height:540px}
+#ui{position:absolute;inset:0}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
+.btn{background:#8a2438;border:3px solid #ffd86a;padding:10px 20px;font-size:15px;box-shadow:0 5px 0 #000a}.btn:active{transform:translateY(4px);box-shadow:none}.btn:disabled{opacity:.4}
+.scr{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center}
+h1{font-size:56px;color:#ffd86a;text-shadow:4px 4px 0 #8a2438,8px 8px 0 #000}h2{font-size:22px;color:#ffd86a;text-shadow:3px 3px 0 #000}
+.row{display:flex;gap:14px;justify-content:center;align-items:center}
+.panel{background:#171026;border:3px solid #6a5a9a;padding:10px;line-height:17px}
+.grid{display:grid;grid-template-columns:repeat(7,104px);gap:8px;overflow-y:auto;max-height:420px;padding:4px;touch-action:none}
+.hero{background:#1c1430;border:3px solid #4a3a72;padding:3px;display:flex;flex-direction:column;align-items:center}.hero img{width:72px;height:72px}.hero b{font-size:11px}.hero small{font-size:9px;color:#b8a8e0}
+.cards{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;max-height:340px;overflow-y:auto;padding:12px;max-width:94%;touch-action:none}
+#top{position:absolute;top:0;left:0;right:0;height:42px;background:#1a1228;border-bottom:3px solid #000;display:flex;align-items:center;gap:16px;padding:0 12px;z-index:8}
+#relics{position:absolute;top:48px;left:10px;display:flex;gap:6px;z-index:7}
+.rel{height:30px;min-width:30px;background:#2a1c44;border:2px solid #ffd86a;font-size:16px}.own{font-size:11px;padding:0 8px}
+.card{position:relative;width:112px;height:166px;flex:none;background:#241a30;border:3px solid #8a90a8;text-align:center;pointer-events:auto;box-shadow:0 5px 0 #0008}
+.atk{background:#3c1a26}.skl{background:#162c40}.r1{border-color:#4fd0ff}.r2{border-color:#ffc83a}
+.card .n{background:#e8c070;color:#1c1008;font-size:10px;font-weight:700;margin:3px 0 0;height:26px;display:flex;align-items:center;justify-content:center;padding:0 2px 0 14px;line-height:11px}.card .n.upg{background:#7ee08a}
+.card img{width:96px;height:60px;border:2px solid #ffd86a;margin-top:3px}
+.card .d{font-size:10px;line-height:12px;padding:2px 3px;font-family:system-ui,sans-serif}
+.card .c{position:absolute;left:-10px;top:-10px;width:28px;height:28px;background:#d8481f;border:3px solid #ffe2a8;font-size:14px;display:grid;place-items:center}
+#hand{position:absolute;left:0;right:0;bottom:0;height:122px;z-index:6;pointer-events:none}
+#hand .card{position:absolute;transition:transform .15s;transform-origin:50% 100%}
+.card.sel{transform:translateY(-70px) scale(1.2)!important;z-index:9;box-shadow:0 0 0 3px #6ff}.card.no{filter:brightness(.5)}
+#en{position:absolute;left:14px;bottom:42px;width:58px;height:58px;background:#b3284a;border:4px solid #ffd86a;display:grid;place-items:center;font-size:26px;z-index:7}
+#end{position:absolute;right:12px;bottom:46px;z-index:7;font-size:13px;padding:10px 12px}
+.pile{position:absolute;bottom:8px;font-size:10px;z-index:7}
+.hp{position:absolute;width:110px;height:13px;background:#000c;border:2px solid #000;pointer-events:none}.hp i{position:absolute;left:0;top:0;bottom:0;background:#e0413a;transition:width .3s}.hp b{position:absolute;inset:-2px -10px;text-align:center;font-size:10px;text-shadow:1px 1px 0 #000,-1px -1px 0 #000;white-space:nowrap}.hp.bk{border-color:#6fd0ff}
+.st{position:absolute;width:180px;text-align:center;font-size:9px;text-shadow:1px 1px 0 #000;pointer-events:none;line-height:11px}
+.intent{position:absolute;width:180px;text-align:center;font-size:16px;text-shadow:2px 2px 0 #000;pointer-events:none}
+.foe{position:absolute;width:180px}.foe.target{border:3px dashed #6ff}
+.node{position:absolute;width:46px;height:46px;background:#22183a;border:3px solid #56488a;font-size:20px;opacity:.6}.node.ok{opacity:1;border-color:#ffd86a;animation:pulse 1s steps(2) infinite}.node.was{opacity:1;background:#7a3050}
+@keyframes pulse{50%{box-shadow:0 0 0 5px #ffd86a66}}
+.num{position:absolute;font-size:24px;text-shadow:3px 3px 0 #000;animation:num .9s forwards;z-index:20;pointer-events:none}@keyframes num{to{transform:translateY(-60px);opacity:0}}
+#toast{position:absolute;top:84px;left:0;right:0;text-align:center;font-size:22px;color:#ffd86a;text-shadow:3px 3px 0 #000;z-index:21;pointer-events:none}
+.shake{animation:shake .3s steps(3)}@keyframes shake{30%{transform:translate(-9px,6px)}65%{transform:translate(8px,-5px)}}
+.slot{width:26px;height:26px;border:2px dashed #6a5a9a;font-size:15px;display:grid;place-items:center}
+.item{width:150px;font-size:10px;line-height:13px;flex:none}.item>div:first-child{line-height:38px}.br{flex-basis:100%;color:#ffd86a}.cards.shop{max-height:360px}
+#relics{flex-wrap:wrap;max-width:75%;max-height:66px;overflow:hidden}
+.mate{position:absolute;top:84px;right:10px;font-size:10px;background:#000a;border:2px solid #7ee08a;padding:3px 8px;z-index:7;pointer-events:none}
+#code{font:inherit;font-size:22px;text-align:center;width:220px;padding:8px;text-transform:uppercase;user-select:text;-webkit-user-select:text;color:#000}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&display=swap">
+</head><body><div id="g"><canvas id="cv" width="320" height="180"></canvas><div id="ui"></div></div>
+<script src="data.js"></script><script src="mech.js"></script><script src="art.js"></script><script src="items.js"></script><script src="game.js"></script><script src="coop.js"></script></body></html>

@@ -1,0 +1,19 @@
+40 PUNHOS - COMO GERAR O APK (de graça, pelo GitHub)
+
+1. Crie uma conta em github.com e um repositório novo.
+2. Envie TODO o conteúdo desta pasta, inclusive a pasta oculta .github
+   (mais fácil pelo computador).
+3. Abra a aba "Actions" do repositório e espere "Gerar APK" ficar verde.
+4. Entre nessa execução e baixe "40-punhos-apk" (um .zip com o app-debug.apk).
+5. No Android, abra o APK e permita "instalar apps desconhecidos".
+
+Jogar em dupla: os dois instalam o APK e ficam com internet.
+Um toca em "Jogar em dupla" > "Criar sala" e manda o código. O outro entra.
+
+Observações
+- É um APK de teste (debug). Para atualizar, talvez seja preciso
+  desinstalar o anterior, o que apaga o progresso salvo.
+- A dupla usa o servidor público broker.emqx.io, sem garantia de funcionamento.
+  Só trafegam dados da partida.
+- Se alguém cair ou fechar o jogo, a partida em dupla se perde.
+- Não há versão para iPhone neste pacote.
