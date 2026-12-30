@@ -78,9 +78,13 @@ joelhovoa .2,.2,30,-.05,11;.37,1.05,42,.1,11;.65,1.1,14,.1,11 g`);
 for(const p of Object.keys(POOL)){POOL[p+'+']=[];for(const [tag,fn] of [['arco',a=>[{...a,t:.17,x:a.x*.5,y:a.y+38,p:11}]],['piao',a=>[{...a,t:.1,x:a.x*.3,p:2,s:-1},{...a,t:.19,x:a.x*.6,p:9,s:1},{...a,t:.27,x:a.x*.85,p:2,s:-1}]]])for(const n of POOL[p]){
  const K=MV[n].k,at=K.find(k=>k.t>=.3)||K[1],id=n+'~'+tag,pre=fn({...at,r:0,y:p=='postura'?0:at.y*.3});
  MV[id]={gh:tag=='arco'||MV[n].gh,k:[K[0],...pre,...K.filter(k=>k.t>=.3)]};POOL[p+'+'].push(id)}}
+/* golpes exclusivos dos dois mestres */
+def('assinatura',`
+proibida .06,-.15,0,0,8;.2,-.15,0,0,8;.28,.4,34,.5,10;.35,1,40,1,4;.4,1.1,6,1.5,13;.45,.9,52,2,6;.5,1.45,12,3,10,-1;.55,1,72,4,12;.6,1,92,4.5,13;.64,1.05,0,5,4;.72,1,0,5,8 g
+ibirixi .07,-.1,16,0,11;.13,-.1,0,0,9;.2,-.1,20,0,11,-1;.28,.5,0,0,9;.35,1,8,0,11;.41,.7,0,0,13;.46,1.15,22,.08,11;.52,.85,32,0,10,-1;.57,1.2,62,0,13;.63,1.05,0,.12,8;.72,1,0,0,9 g`);
 const MOVE={};
 const FAM={soco:['soco','joelho'],chute:['chute'],joelho:['joelho','chute'],cabeca:['soco'],pega:['pega','soco'],lamina:['arma','soco'],bastao:['arma','soco'],vento:['arma','longe'],tiro:['longe'],chicote:['longe']};
-const HINT=[[/rasteira|varr|baixo/i,'rasteira'],[/voador|voo/i,'voadora'],[/cabeç|testada|crânio/i,'cabecada'],[/martelo|machado|jodan|descend/i,'machado'],[/tornado|furac|pirueta|540/i,'tornado'],[/aú|estrela|roda/i,'estrela'],[/meia-lua|mortal|flare/i,'mortal'],[/suplex|souplesse/i,'suplex'],[/baiana|cinturada/i,'baiana'],[/tesoura/i,'tesoura'],[/estocada|fundo|tsuki/i,'estocada'],[/balestra|investida/i,'ombro'],[/joelh/i,'joelhada']];
+const HINT=[[/^Capoeira Proibida/,'proibida'],[/^Muay Thai Ibirixi/,'ibirixi'],[/rasteira|varr|baixo/i,'rasteira'],[/voador|voo/i,'voadora'],[/cabeç|testada|crânio/i,'cabecada'],[/martelo|machado|jodan|descend/i,'machado'],[/tornado|furac|pirueta|540/i,'tornado'],[/aú|estrela|roda/i,'estrela'],[/meia-lua|mortal|flare/i,'mortal'],[/suplex|souplesse/i,'suplex'],[/baiana|cinturada/i,'baiana'],[/tesoura/i,'tesoura'],[/estocada|fundo|tsuki/i,'estocada'],[/balestra|investida/i,'ombro'],[/joelh/i,'joelhada']];
 HEROES.forEach(h=>{const used=new Set(),mine=h.cards.concat(CARDS.filter(c=>c.h==h.id&&!h.cards.includes(c)));let turn=h.id;
  for(const c of mine){const atk=c.f.a!==undefined,k=kind(c);let pools=atk?FAM[k]||['soco']:['postura'];const far=k=='tiro'||k=='chicote';
   let id=atk&&!far?HINT.find(([re,m])=>re.test(c.n)&&!used.has(m))?.[1]:null;
