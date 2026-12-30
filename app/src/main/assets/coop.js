@@ -28,7 +28,7 @@ const baseRender=render,baseFrame=frame,baseNum=num,baseSay=say,baseEffect=effec
 num=(x,y,t,c)=>{if(CO&&CO.host)CO.ev.push(['n',x,y,t,c]);baseNum(x,y,t,c)};
 say=t=>{if(CO&&CO.host)CO.ev.push(['s',t]);baseSay(t)};
 effect=(card,f)=>{baseEffect(card,f);if(CO&&CO.host){const e=B.fx[B.fx.length-1];e.x0=slot(CO.cur).x+8;e.y0=slot(CO.cur).y-28;CO.ev.push(['f',card.k,e.i,e.x1,CO.cur,e.vr])}};
-function newPlayer(h){const hr=HEROES[h],b=h*8;return{h,curse:0,hp:hr.hp,max:hr.hp,gold:60,act:0,deck:(hr.start||[0,0,0,0,0,1,1,1,1,2].map(j=>b+j)).map(k=>({k,u:0})),relics:[],potions:[0],floor:0,pos:null,fast:false,used:0}}
+function newPlayer(h){const hr=HEROES[h],b=h*8;return{h,curse:0,hp:hr.hp,max:hr.hp,gold:60,act:0,deck:startDeck(hr),relics:[],potions:[0],floor:0,pos:null,fast:false,used:0}}
 const info=i=>{const p=CO.P[i],pf=i===CO.cur?B:p.B,st=i===CO.cur?S:p.S;return{i,h:st.h,hp:Math.max(0,CO.fighting&&pf&&pf.hp!==undefined?pf.hp:st.hp),max:st.max,blk:CO.fighting&&pf&&pf.blk||0,ready:!!CO.ready[i],gone:!!CO.gone[i]}};
 const TIMING=['last','seen','tg','pose','poseT','hurtT','spin','spinT','dash','px'];
 const queueSync=()=>{if(CO&&CO.host&&!CO.syncT)CO.syncT=setTimeout(()=>{if(CO){CO.syncT=0;sync()}},120)};
@@ -87,7 +87,7 @@ function coScreen(){const x=CO,me=x.host?0:x.me;let h='<div class="scr" style="b
 const each=fn=>{for(const i of ids()){use(i);fn(i)}use(0)};
 function newAct(a){if(a==0)CO.bosses=rollBosses();CO.act=a;CO.floor=0;CO.pos=null;CO.map=genMap();each(()=>{S.act=a;S.floor=0;S.pos=null;S.map=CO.map});openRoom('relic')}
 function openRoom(type){CO.fighting=false;CO.done=ids().map(i=>!!CO.gone[i]);CO.votes={};const ev=rnd(EVENTS.length);
- each(()=>{const p={type};if(type=='relic')p.o=relicOpts();if(type=='shop'){const mine=shuf(affCards(S.h).map(c=>c.k)).slice(0,2);p.cards=[...cardOpts(12).filter(k=>!CARDS[k].aff).slice(0,6),...mine];p.relics=relicOpts();p.pots=shuf([...POTIONS.keys()]).slice(0,3)}
+ each(()=>{const p={type};if(type=='relic')p.o=relicOpts();if(type=='shop'){const mine=shuf(affCards(S.h).map(c=>c.k)).slice(0,2);p.cards=[...ownOpts(30).filter(k=>!CARDS[k].aff).slice(0,4),...neutralOpts(2),...mine];p.relics=relicOpts();p.pots=shuf([...POTIONS.keys()]).slice(0,3)}
   if(type=='event')p.e=ev;if(type=='chest'){p.relic=relicOpts()[0];addRelic(p.relic)}S.pend=p});
  screen=type;view=null;render()}
 function openMap(){CO.fighting=false;CO.votes={};CO.done=[];each(()=>{S.floor=CO.floor;S.pos=CO.pos;S.map=CO.map;S.pend=null});screen='map';view=null;render()}

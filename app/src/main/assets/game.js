@@ -15,14 +15,17 @@ try{const j=JSON.parse(localStorage.getItem(KEY));if(j){saved=j.S;best=j.best||b
 const has=r=>S.relics.includes(r),H=()=>HEROES[S.h],mech=()=>M[H().mk][2];
 const cardOf=x=>CARDS[x.k];
 const fire=(ev,...a)=>{for(const r of S.relics)RELICS[r][3]?.[ev]?.(...a)};
-function newRun(h){const hr=HEROES[h],b=h*8;saved=null;S={h,curse,hp:hr.hp,max:hr.hp,gold:60,act:0,deck:(hr.start||[0,0,0,0,0,1,1,1,1,2].map(j=>b+j)).map(k=>({k,u:0})),relics:[],potions:[],floor:0,pos:null,fast:false,used:0,bosses:rollBosses()};startAct()}
+function newRun(h){const hr=HEROES[h],b=h*8;saved=null;S={h,curse,hp:hr.hp,max:hr.hp,gold:60,act:0,deck:startDeck(hr),relics:[],potions:[],floor:0,pos:null,fast:false,used:0,bosses:rollBosses()};startAct()}
 function startAct(){S.map=genMap();S.floor=0;S.pos=null;S.pend={type:'relic'};go('relic')}
 function genMap(){const m=[];for(let f=0;f<8;f++){if(f==7){m.push([{t:'boss',to:[]}]);continue}m.push([0,1,2].map(i=>({t:f==0?'fight':f==6?'rest':f==3&&i==1?'chest':pick(['fight','fight','fight','event','event','shop','rest',...(f>2?['elite','elite']:[])]),to:[]})))}
  for(let f=0;f<6;f++)m[f].forEach((n,i)=>{n.to=[i];const j=i+(Math.random()<.5?-1:1);if(j>=0&&j<3&&Math.random()<.65)n.to.push(j)});m[6].forEach(n=>n.to=[0]);return m}
 function go(s){screen=s;sel=null;if(s!='combat')save();render()}
 function addRelic(r){if(!r)return;S.relics.push(r);if(r=='coracao'){S.max+=15;S.hp+=15}}
 const relicOpts=()=>{const free=Object.keys(RELICS).filter(r=>!S.relics.includes(r)&&(RELICS[r][4]===undefined||RELICS[r][4]===S.h)),out=shuf(free).slice(0,3),mine='x'+S.h;if(free.includes(mine)&&!out.includes(mine)&&Math.random()<.2)out[0]=mine;return out};
-const cardOpts=(n=3)=>shuf([...H().cards.slice(2),...affCards(S.h)].flatMap(c=>Array([4,3,2][c.r]).fill(c.k))).filter((v,i,a)=>a.indexOf(v)==i).slice(0,n);
+const weigh=l=>shuf(l.flatMap(c=>Array([4,3,2][c.r]).fill(c.k))).filter((v,i,a)=>a.indexOf(v)==i);
+/* cartas do lutador (menos as básicas) e, à parte, as neutras */
+const ownOpts=n=>{const b=basics(H());return weigh([...H().cards.filter(c=>!b.includes(c)),...affCards(S.h)]).slice(0,n)},neutralOpts=n=>weigh(NEUTRAL).slice(0,n);
+const cardOpts=(n=3)=>{const own=ownOpts(n),neu=neutralOpts(n);return Array.from({length:n},()=>Math.random()<.3?neu.pop():own.pop())};
 const gold=n=>S.gold+=Math.round(n*(has('moeda')?1.5:1));
 const up=(k,v,u)=>!u?v:k=='a'||k=='b'?Math.ceil(v*1.4):k=='x'||k=='e'?v:v+1;
 function text(x){const c=cardOf(x);return Object.entries(c.f).map(([k,v])=>{v=up(k,v,x.u);if(k=='z')return AFF[c.h][2].replaceAll('{v}',v);return{a:`Dano ${v}${c.all?' em todos':''}`,x:`${v} golpes`,b:`Bloqueio ${v}`,d:`Compra ${v}`,e:`+${v} energia`,v:`Vulnerável ${v}`,w:`Fraqueza ${v}`,p:`Veneno ${v}${c.all&&!c.f.a?' em todos':''}`,s:`+${v} Força`,h:`Cura ${v}, exaure`}[k]}).join('. ')+'.'}
@@ -47,9 +50,9 @@ function num(x,y,t,col){const n=document.createElement('div');n.className='num';
 function say(t){const e=document.createElement('div');e.id='toast';e.textContent=t;G.append(e);setTimeout(()=>e.remove(),1200)}
 function shake(){cv.classList.remove('shake');void cv.offsetWidth;cv.classList.add('shake')}
 function heal(n){B.hp=Math.min(S.max,B.hp+n);num(HX,FY-20,'+'+n,'#7f7')}
-const bossTurn=f=>{const t=f.trait,n=S.act+1;f.str=Math.max(-6,f.str);if(B.turn>15)f.str+=1;if(t=='regen')f.hp=Math.min(f.max,f.hp+4*n);if(t=='shell')f.blk+=4*n;if(t=='rage')f.str+=1;if(t=='ward'&&B.turn%3==0){f.p=f.w=f.v=0;f.str=Math.max(0,f.str)}};
+const bossTurn=f=>{const t=f.trait,n=S.act+1;f.str=Math.max(-6,f.str);if(B.turn>15)f.str+=1;if(t=='regen')f.hp=Math.min(f.max,f.hp+4*n);if(t=='shell')f.blk+=4*n;if(t=='rage')f.str+=1;if(t=='last'&&f.hp<f.max/2&&!f.rage){f.rage=1;f.str+=5}if(t=='ward'&&B.turn%3==0){f.p=f.w=f.v=0;f.str=Math.max(0,f.str)}};
 /* traços que mexem no jogador da vez */
-const playerCurse=()=>{for(const f of alive()){if(f.trait=='hex'&&B.turn%2==0)B.w+=1;if(f.trait=='mark'&&B.turn%3==0)B.v+=1}};
+const playerCurse=()=>{for(const f of alive()){if(f.trait=='hex'&&B.turn%2==0)B.w+=1;if(f.trait=='mark'&&B.turn%3==0)B.v+=1;if(f.trait=='bleed'&&B.turn%2==0)B.hp=Math.max(1,B.hp-4)}};
 function hurt(f,d,pierce){if(!f||f.hp<=0)return;d=Math.max(0,d|0);if(f.trait=='cap')d=Math.min(d,30);if(f.trait=='thorn'&&!pierce&&d)B.hp=Math.max(1,B.hp-1);const a=pierce?0:Math.min(f.blk,d);f.blk-=a;d-=a;f.hp=Math.max(0,f.hp-d);f.ht=performance.now();if(f.hp<=0)fire('kill');num(foeX(B.foes.indexOf(f)),FY-22,d||'DEF','#fff');snd(140+rnd(60),.14,'sawtooth',.08);
  if(B.type=='boss'&&f.hp>0){const need=f.hp<f.max*.33?3:f.hp<f.max*.66?2:1;if(need>f.phase){f.phase=need;f.str+=2+S.act;f.blk+=10+S.act*5;f.p=0;f.pat=need==2?[...f.pat,'w2 b8']:['a'+(6+S.act*3)+'x3','s2 b'+(10+S.act*4),'a'+(18+S.act*5)];f.i=0;say(need==2?'SEGUNDA FORMA':'FORMA FINAL');shake();snd(70,.8,'sawtooth',.12)}}}
 function effect(card,f){const i=B.foes.indexOf(f),self=['escudo','cura','furia','foco'].includes(kind(card));B.fx.push({card,vr:B.vr||0,i:self?-1:i,t0:performance.now(),dur:S.fast?300:620,x0:B.dash&&!self?B.dash-10:HX,y0:FY,x1:self?HX:foeX(i<0?0:i),y1:FY})}
@@ -121,7 +124,7 @@ function render(){const old=ui.querySelector('.grid');if(old)scrollY=old.scrollT
  else if(screen=='combat'){const n=B.hand.length,step=Math.min(108,(W-270)/Math.max(1,n)),x0=(W-(step*(n-1)+112))/2,m=M[H().mk];
   h=topbar()+heroHud();
   B.foes.forEach((f,i)=>{if(f.hp<=0)return;const x=foeX(i),top=128-Math.min(112,96*f.big);h+=`<button class="foe ${sel!==null?'target':''}" data-a="foe" data-v="${i}" style="left:${x*3-90}px;top:100px;height:300px"></button><div class="intent" style="left:${x*3-90}px;top:${Math.max(88,top*3+4)}px">${intent(f)}</div>`+bar(x,128,f.hp,f.max,f.blk)+`<div class="st" style="left:${x*3-90}px;top:402px">${f.n}<br>${stat(f)}</div>`});
-  h+=`<div id="en">${B.en}</div><button class="btn" id="end" data-a="end" ${busy?'disabled':''}>Fim do turno</button><div class="pile" style="left:12px">Compra ${B.draw.length}</div><div class="pile" style="right:12px">Descarte ${B.disc.length}</div><div id="hand">${B.hand.map((x,i)=>{const o=i-(n-1)/2;return cardHTML(x,`data-a="card" data-v="${i}"`,(sel===i?'sel ':'')+(costOf(cardOf(x))>B.en?'no':''),`left:${x0+i*step}px;top:${6+o*o*1.5}px;transform:rotate(${o*2.2}deg)`)}).join('')}</div>`}
+  h+=`<div id="en">${B.en}</div><button class="btn" id="end" data-a="end" ${busy?'disabled':''}>Fim do turno</button><button class="pile" data-a="pile" data-v="draw" style="left:12px">Compra ${B.draw.length}</button><button class="pile" data-a="pile" data-v="disc" style="right:12px">Descarte ${B.disc.length}</button><div id="hand">${B.hand.map((x,i)=>{const o=i-(n-1)/2;return cardHTML(x,`data-a="card" data-v="${i}"`,(sel===i?'sel ':'')+(costOf(cardOf(x))>B.en?'no':''),`left:${x0+i*step}px;top:${6+o*o*1.5}px;transform:rotate(${o*2.2}deg)`)}).join('')}</div>`}
  else{const p=S.pend;h=topbar()+'<div class="scr" style="top:84px;background:#0a0712a8">';
   if(screen=='relic')h+=`<h2>Escolha uma relíquia</h2><div class="row">${(p.o||(p.o=relicOpts())).map(r=>`<button class="panel" style="width:220px" data-a="relic" data-v="${r}"><div style="font-size:48px">${RELICS[r][0]}</div><b>${RELICS[r][1]}</b><div>${RELICS[r][2]}</div></button>`).join('')}</div>`;
   if(screen=='map'){const X=f=>W*.08+f*(W*.82/7),Y=(f,i)=>f==7?190:60+i*130;let l='',n='';S.map.forEach((row,f)=>row.forEach((nd,i)=>{nd.to.forEach(j=>l+=`<line x1="${X(f)}" y1="${Y(f,i)}" x2="${X(f+1)}" y2="${Y(f+1,j)}" stroke="#d8b56a" stroke-width="4" stroke-dasharray="4 6" opacity=".55"/>`);const ok=f==S.floor&&(f==0||S.map[f-1][S.pos].to.includes(i));n+=`<button class="node ${ok?'ok':''} ${nd.done?'was':''}" style="left:${X(f)-23}px;top:${Y(f,i)-23}px" ${ok?`data-a="node" data-v="${i}"`:''}>${{fight:'⚔️',elite:'👹',boss:'👑',shop:'🛒',rest:'🔥',event:'❓',chest:'🎁'}[nd.t]}</button>`}));
@@ -146,9 +149,10 @@ async function drink(i){busy=true;const q=POTIONS[S.potions.splice(i,1)[0]];say(
 function advance(){S.map[S.floor][S.pos].done=1;S.floor++;S.pend=null;go('map')}
 function deckView(title,mode){view={title,mode,body:`<div class="cards">${S.deck.map((x,i)=>mode=='forge'&&x.u?'':cardHTML(x,mode?`data-a="dk" data-v="${i}"`:'')).join('')}</div>`};render()}
 function enter(i){S.pos=i;const t=S.map[S.floor][i].t;if(['fight','elite','boss'].includes(t)){save();return fight(t)}
- S.pend={type:t};if(t=='shop'){const mine=shuf(affCards(S.h).map(c=>c.k)).slice(0,2);S.pend.cards=[...cardOpts(12).filter(k=>!CARDS[k].aff).slice(0,6),...mine];S.pend.relics=relicOpts();S.pend.pots=shuf([...POTIONS.keys()]).slice(0,3)}if(t=='event')S.pend.e=rnd(EVENTS.length);if(t=='chest'){S.pend.relic=relicOpts()[0];addRelic(S.pend.relic)}go(t)}
+ S.pend={type:t};if(t=='shop'){const mine=shuf(affCards(S.h).map(c=>c.k)).slice(0,2);S.pend.cards=[...ownOpts(30).filter(k=>!CARDS[k].aff).slice(0,4),...neutralOpts(2),...mine];S.pend.relics=relicOpts();S.pend.pots=shuf([...POTIONS.keys()]).slice(0,3)}if(t=='event')S.pend.e=rnd(EVENTS.length);if(t=='chest'){S.pend.relic=relicOpts()[0];addRelic(S.pend.relic)}go(t)}
 ui.addEventListener('click',ev=>{const el=ev.target.closest('[data-a]');if(!el){if(sel!==null){sel=null;render()}return}const a=el.dataset.a,v=el.dataset.v,p=S&&S.pend;
  if(a=='close'){view=null;return render()}
+ if(a=='pile'){const d=v=='draw',l=d?[...B.draw].sort((x,y)=>CARDS[x.k].n.localeCompare(CARDS[y.k].n)):[...B.disc].reverse();view={title:`${d?'Pilha de compra':'Descarte'} (${l.length})`,body:(d?'<small>fora da ordem de compra</small>':'')+(l.length?`<div class="cards">${l.map(x=>cardHTML(x)).join('')}</div>`:'<p>Vazia.</p>')};return render()}
  if(a=='pick'){curse=+v;return go('pick')}
  if(a=='look'){const o=HEROES[v],m=M[o.mk];view={title:`${o.n} · ${o.style}`,body:`<div class="panel" style="max-width:640px">★ <b>${o.rel}</b> — ${m[0]}: ${m[1]}</div><div class="cards">${o.cards.map(c=>cardHTML({k:c.k,u:0})).join('')}</div>`,extra:`<button class="btn" data-a="hero" data-v="${v}">Lutar com ${o.n}</button>`};return render()}
  if(a=='hero'){view=null;return newRun(+v)}

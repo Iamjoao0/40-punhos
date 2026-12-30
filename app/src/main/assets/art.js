@@ -76,11 +76,11 @@ function drawFx(g,e,t){const c=e.card,i=c.k,h=(i*137.5)%360,c1=rgb(h,62),c2=rgb(
  default:{arc(g,x0,y0+28,8+q*20,3+q*5,0,6.28,2+sh%3,c1);for(let k=0;k<n;k++){const a=k/n*6.28+t*5,r=30*(1-q)+6;px(g,x0+Math.cos(a)*r,y0+Math.sin(a)*r,3,3,c2)}}}
  g.globalAlpha=1}
 const artc={};
-function cardArt(c){if(artc[c.k])return artc[c.k];const v=document.createElement('canvas');v.width=48;v.height=30;const g=v.getContext('2d'),hue=(c.h*47)%360,k=kind(c),o=HEROES[c.h];
+function cardArt(c){const own=c.neutral&&(S?H():HEROES[0]),key=own?c.k+'_'+own.id:c.k;if(artc[key])return artc[key];const v=document.createElement('canvas');v.width=48;v.height=30;const g=v.getContext('2d'),hue=(c.h*47)%360,k=kind(c),o=own||HEROES[c.h];
  for(let y=0;y<30;y++)px(g,0,y,48,1,`hsl(${hue},45%,${9+y*.6}%)`);
  const atk=c.f.a!==undefined,pose=!atk?2:k=='chute'||k=='joelho'?4:3,far=k=='tiro'||k=='chicote',self=['escudo','cura','furia','foco'].includes(k);
  g.drawImage(sprite(o,pose),self?0:far?-14:-6,-9);
- drawFx(g,{card:c,x0:self?24:10,y0:16,x1:36,y1:15},.42);if(c.aff)drawAff(g,{card:c,i:0,x0:12,y0:16,x1:34,y1:14},.3);return artc[c.k]=v.toDataURL()}
+ drawFx(g,{card:c,x0:self?24:10,y0:16,x1:36,y1:15},.42);if(c.aff)drawAff(g,{card:c,i:0,x0:12,y0:16,x1:34,y1:14},.3);return artc[key]=v.toDataURL()}
 /* cenários */
 function drawBg(g,w,act,t){const P=[['#2b1b2e','#6e3b3a','#c96f4a','#3a2420'],['#0b1030','#1d2a5e','#3b4a8c','#161a2e'],['#1c0a12','#57141c','#b8401f','#24100e']][act];
  const R=(x,y,W,H,c)=>{g.fillStyle=c;g.fillRect(x|0,y|0,W,H)};
