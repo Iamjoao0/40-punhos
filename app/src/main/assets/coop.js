@@ -27,7 +27,7 @@ const view0=fn=>{if(!CO||!CO.host||!CO.P.length)return fn();const c=CO.cur;use(0
 const baseRender=render,baseFrame=frame,baseNum=num,baseSay=say,baseEffect=effect,baseStart=startTurn,baseEnd=endTurn,baseWin=win,baseLose=lose;
 num=(x,y,t,c)=>{if(CO&&CO.host)CO.ev.push(['n',x,y,t,c]);baseNum(x,y,t,c)};
 say=t=>{if(CO&&CO.host)CO.ev.push(['s',t]);baseSay(t)};
-effect=(card,f)=>{baseEffect(card,f);if(CO&&CO.host){const e=B.fx[B.fx.length-1];CO.ev.push(['f',card.k,e.i,e.x1,CO.cur])}};
+effect=(card,f)=>{baseEffect(card,f);if(CO&&CO.host){const e=B.fx[B.fx.length-1];e.x0=slot(CO.cur).x+8;e.y0=slot(CO.cur).y-28;CO.anim={i:CO.cur,pose:B.pose||2,t:performance.now(),x:e.i<0||['tiro','chicote'].includes(kind(card))?0:e.x1-36,spin:spins(card)};CO.ev.push(['f',card.k,e.i,e.x1,CO.cur,e.vr,CO.anim.pose,CO.anim.x])}};
 function newPlayer(h){const hr=HEROES[h],b=h*8;return{h,curse:0,hp:hr.hp,max:hr.hp,gold:60,act:0,deck:[0,0,0,0,0,1,1,1,1,2].map(j=>({k:b+j,u:0})),relics:[],potions:[0],floor:0,pos:null,fast:false,used:0}}
 const info=i=>{const p=CO.P[i],pf=i===CO.cur?B:p.B,st=i===CO.cur?S:p.S;return{i,h:st.h,hp:Math.max(0,CO.fighting&&pf&&pf.hp!==undefined?pf.hp:st.hp),max:st.max,blk:CO.fighting&&pf&&pf.blk||0,ready:!!CO.ready[i],gone:!!CO.gone[i]}};
 const TIMING=['last','seen','tg','pose','poseT','hurtT','spin','spinT','dash','px'];
@@ -36,15 +36,14 @@ function sync(){if(!CO||!CO.host||!CO.net)return;
  if(!CO.P.length){CO.net.send({t:'lobby',list:CO.lobby.map(l=>({id:l.id,h:l.h}))});return}
  view0(()=>{const all=ids().map(info);CO.mates=all.filter(m=>m.i);const shared=B&&{type:B.type,turn:B.turn,foes:B.foes.map(({ht,at,...f})=>f)},ev=CO.ev.splice(0);
   for(const i of ids()){if(!i)continue;const q=CO.P[i],mine={};if(B)for(const k of PF)if(!TIMING.includes(k))mine[k]=q.B[k];
-   CO.net.send({t:'state',to:CO.lobby[i].id,screen,S:q.S,B:screen=='combat'&&B?{...shared,...mine}:null,mates:all.filter(m=>m.i!==i),offer:CO.offer[i]||null,done:!!CO.done[i],votes:CO.votes,stage:CO.stage,won:CO.won,ev})}})}
+   CO.net.send({t:'state',to:CO.lobby[i].id,turnOf:CO.turnOf,screen,S:q.S,B:screen=='combat'&&B?{...shared,...mine}:null,mates:all.filter(m=>m.i!==i),offer:CO.offer[i]||null,done:!!CO.done[i],votes:CO.votes,stage:CO.stage,won:CO.won,ev})}})}
 /* ---------- tela ---------- */
 const ROOMS=['relic','map','shop','rest','event','chest'];
 render=()=>{if(CO&&drag&&dragged){clearTimeout(CO.later);CO.later=setTimeout(()=>{if(CO)render()},150);return}
  const tops=[...ui.querySelectorAll('.cards,.grid')].map(e=>e.scrollTop);
  view0(()=>{if(CO&&CO.host&&CO.P.length)CO.mates=ids().slice(1).map(info);
   if(CO&&/^co[A-Z]/.test(screen))coScreen();else{if(CO)CO.html=null;baseRender();
-   if(CO&&screen=='combat'){ui.insertAdjacentHTML('beforeend',`<div class="mate">${(CO.mates||[]).map(m=>`<div>🤝 ${HEROES[m.h].n} · ❤️ ${m.hp}/${m.max}${m.blk?' · 🛡 '+m.blk:''}${m.gone?' · caiu a conexão':m.ready?' · ✔ pronto':''}</div>`).join('')}</div>`);
-    if(CO.ready[CO.host?0:CO.me]||B.hp<=0){const b=ui.querySelector('#end');if(b){b.disabled=true;b.textContent=B.hp<=0?'Caído':'Esperando…'}}}
+   if(CO&&screen=='combat')partyHud();
    else if(CO&&ROOMS.includes(screen))roomExtra();
    if(screen=='menu'&&!window.claude){const s=ui.querySelector('.scr');if(s)s.insertAdjacentHTML('beforeend','<button class="btn" data-a="co">🤝 Jogar em grupo (até 4)</button>')}}});
  ui.querySelectorAll('.cards,.grid').forEach((e,i)=>{if(tops[i])e.scrollTop=tops[i]});queueSync()};
@@ -53,7 +52,26 @@ function roomExtra(){const me=CO.host?0:CO.me,who=i=>i===me?'Você':HEROES[i===0
   ui.insertAdjacentHTML('beforeend',`<div class="votes">Toque num ponto brilhante para votar. ${S.floor==7?'':v.join(' · ')}</div>`)}
  else if(CO.done[me])ui.insertAdjacentHTML('beforeend','<div class="scr waiting"><h2>Esperando o grupo…</h2></div>')}
 let lastDraw=0;
-frame=now=>{if(now-lastDraw<31)return requestAnimationFrame(frame);lastDraw=now;view0(()=>{baseFrame(now);if(CO&&screen=='combat')(CO.mates||[]).forEach((m,k)=>{g.globalAlpha=m.hp>0&&!m.gone?1:.3;g.drawImage(sprite(HEROES[m.h],((now/450|0)+k)%2),[-8,78,36][k],[34,26,8][k],52,52);g.globalAlpha=1})})};
+frame=now=>{if(now-lastDraw<31)return requestAnimationFrame(frame);lastDraw=now;view0(()=>baseFrame(now))};
+/* ---------- formação do grupo: cada um no seu lugar ---------- */
+const slot=i=>[{x:24,y:130},{x:60,y:108},{x:96,y:130},{x:132,y:108}][i]||{x:24,y:130};
+function party(){const me=CO.host?0:CO.me,mine={i:me,h:S.h,hp:B.hp,max:S.max,blk:B.blk,me:true,ready:!!CO.ready[me]};return[mine,...(CO.mates||[])].sort((a,b)=>a.i-b.i)}
+const baseHero=drawHero,baseHud=heroHud;
+heroHud=()=>CO?'':baseHud();
+drawHero=(now,idle)=>{if(!CO)return baseHero(now,idle);
+ for(const p of party().sort((a,b)=>slot(a.i).y-slot(b.i).y)){const at=slot(p.i),an=CO.anim&&CO.anim.i===p.i&&now-CO.anim.t<480?CO.anim:null,turn=CO.turnOf===p.i;
+  let x=at.x+(turn&&!an?5:0),y=at.y,pose=(idle+p.i)%2,spin=0;
+  if(an){const u=Math.min(1,(now-an.t)/480),go=Math.sin(u*Math.PI);if(an.x)x+=(an.x-x)*Math.min(1,go*1.5);pose=an.pose;if(an.spin)spin=u*P2;y-=an.spin?go*14:0}
+  if(p.me&&now<B.hurtT)pose=5;
+  g.fillStyle=turn?'#7ee08a99':'#0007';g.fillRect((x-14)|0,at.y,28,3);
+  g.globalAlpha=p.hp>0&&!p.gone?1:.3;g.save();g.translate(x|0,y-32);if(spin)g.rotate(spin);g.drawImage(sprite(HEROES[p.h],pose),-32,-32,64,64);g.restore();g.globalAlpha=1;
+  if(turn){const b=(Math.sin(now/180)*2)|0;g.fillStyle='#ffd86a';for(let k=0;k<5;k++)g.fillRect((x-4+k)|0,at.y-68+b+k,9-k*2,1)}}};
+function partyHud(){const me=CO.host?0:CO.me,mine=CO.turnOf===me,who=party().find(p=>p.i===CO.turnOf);
+ ui.querySelector('#relics')?.classList.add('low');
+ ui.insertAdjacentHTML('beforeend',`<div class="team">${party().map(p=>`<div class="ally ${p.i===CO.turnOf?'turn':''} ${p.hp>0?'':'down'}"><img src="${pic(HEROES[p.h])}" alt=""><div><b>${p.me?'Você':HEROES[p.h].n}</b><div class="mini"><i style="width:${Math.max(0,p.hp/p.max*100)}%"></i><span>${Math.max(0,p.hp)}/${p.max}${p.blk?' 🛡'+p.blk:''}</span></div><small>${p.gone?'sem conexão':p.hp<=0?'caído':p.i===CO.turnOf?'jogando':p.ready?'já jogou':'na fila'}</small></div></div>`).join('')}</div>
+ <div class="turnbar ${mine?'mine':''}">${mine?'SUA VEZ!':who?'Vez de '+HEROES[who.h].n:'Vez dos inimigos'}${B.r&&mine?' · '+M[HEROES[S.h].mk][0]+' '+B.r:''}</div>`);
+ const end=ui.querySelector('#end');if(end){end.disabled=!mine||B.hp<=0;end.textContent=B.hp<=0?'Caído':mine?'Passar a vez':'Aguarde'}
+ if(!mine)ui.querySelectorAll('#hand .card').forEach(c=>c.classList.add('no'))}
 const KEYS='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const pics={},pic=o=>pics[o.id]||(pics[o.id]=sprite(o,0).toDataURL());
 function lobbyHTML(){const l=CO.host?CO.lobby:CO.list||[];return`<div class="row">${[0,1,2,3].map(i=>`<div class="panel" style="width:150px">${l[i]?(l[i].h!=null?HEROES[l[i].h].n:'escolhendo…'):'vaga livre'}${i==0?'<br><small>anfitrião</small>':''}</div>`).join('')}</div>`}
@@ -67,7 +85,7 @@ function coScreen(){const x=CO,me=x.host?0:x.me;let h='<div class="scr" style="b
  h+='<button class="btn" data-a="coExit">Sair</button></div>';if(h!==x.html||!ui.firstChild){x.html=h;ui.innerHTML=h}}
 /* ---------- partida: mapa em votação, lutas em grupo, salas individuais ---------- */
 const each=fn=>{for(const i of ids()){use(i);fn(i)}use(0)};
-function newAct(a){CO.act=a;CO.floor=0;CO.pos=null;CO.map=genMap();each(()=>{S.act=a;S.floor=0;S.pos=null;S.map=CO.map});openRoom('relic')}
+function newAct(a){if(a==0)CO.bosses=rollBosses();CO.act=a;CO.floor=0;CO.pos=null;CO.map=genMap();each(()=>{S.act=a;S.floor=0;S.pos=null;S.map=CO.map});openRoom('relic')}
 function openRoom(type){CO.fighting=false;CO.done=ids().map(i=>!!CO.gone[i]);CO.votes={};const ev=rnd(EVENTS.length);
  each(()=>{const p={type};if(type=='relic')p.o=relicOpts();if(type=='shop'){const mine=shuf(affCards(S.h).map(c=>c.k)).slice(0,2);p.cards=[...cardOpts(12).filter(k=>!CARDS[k].aff).slice(0,6),...mine];p.relics=relicOpts();p.pots=shuf([...POTIONS.keys()]).slice(0,3)}
   if(type=='event')p.e=ev;if(type=='chest'){p.relic=relicOpts()[0];addRelic(p.relic)}S.pend=p});
@@ -87,37 +105,39 @@ function roomDo(i,k,v){if(!ROOMS.includes(screen)||CO.done[i])return;use(i);cons
   if(k=='buyr'&&p.relics[v]&&S.gold>=150){S.gold-=150;addRelic(p.relics[v]);p.relics[v]=null}
   if(k=='buyp'){const q=p.pots[v];if(q!=null&&S.gold>=potPrice(POTIONS[q])&&S.potions.length<3){S.gold-=potPrice(POTIONS[q]);S.potions.push(q);p.pots[v]=null}}
   if(k=='purge'&&!p.purged&&S.gold>=75&&S.deck[v]){S.deck.splice(v,1);S.gold-=75;p.purged=1}}
- if(screen=='rest'){if(k=='heal'){S.hp=Math.min(S.max,S.hp+Math.round(S.max*.35));done=true}if(k=='forge'&&S.deck[v]){S.deck[v].u=1;done=true}}
+ if(screen=='rest'){if(k=='heal'){S.hp=Math.min(S.max,S.hp+Math.round(S.max*.3));done=true}if(k=='forge'&&S.deck[v]){S.deck[v].u=1;done=true}}
  if(screen=='event'&&k=='ev'&&EVENTS[p.e][3][v]){EVENTS[p.e][3][v][1]();done=true}
  if(done)CO.done[i]=true;use(0);advanceCo()}
 function coFight(type){use(0);CO.fighting=true;const N=CO.P.length;
- const list=[rival(type)];if(type=='fight'&&(CO.floor>2||CO.act>0)&&Math.random()<.4)list.push(rival(type));const add=ACTS[S.act].add,m=(list.length>1?.6:.9)*N;
+ S.bosses=CO.bosses;const list=[rival(type)];if(type=='fight'&&(CO.floor>2||CO.act>0)&&Math.random()<.4)list.push(rival(type));const add=ACTS[S.act].add,m=(list.length>1?.65:1)*N;
  B={type,turn:0,en:0,fx:[],foes:list.map(e=>({...e,pat:e.pat.map(t=>t.replace(/a(\d+)/,(q,v)=>'a'+(+v+(type=='boss'?0:add>>1)))),max:Math.round(e.hp*m),hp:Math.round(e.hp*m),blk:0,str:0,v:0,w:0,p:0,i:0,phase:1,ht:0,at:0}))};
- screen='combat';view=null;CO.ready=[];CO.over=false;
+ screen='combat';view=null;CO.ready=[];CO.over=false;CO.turnOf=0;CO.anim=null;
  for(const i of ids()){use(i);Object.assign(B,{hp:S.hp,blk:has('pedra')?10:0,str:has('dente')?1:0,v:0,w:0,r:0,spent:0,dodge:0,last:null,draw:shuf(S.deck.map(x=>({...x}))),hand:[],disc:[],c:{},n:0,pose:0,poseT:0,hurtT:0,atkd:false,atkN:0,extra:0,seen:new Set(),tg:null,spin:false,dash:0,px:undefined,spinT:0});
   if(has('sal'))B.foes.forEach(f=>f.v=2);if(has('figa'))B.foes.forEach(f=>f.w=2);hook('start');fire('start')}
  startTurn()}
 startTurn=()=>{if(!CO)return baseStart();B.turn++;CO.ready=[];
  for(const i of ids()){use(i);if(B.hp<=0||CO.gone[i]){CO.ready[i]=true;B.hand=[];continue}if(B.turn>1)B.blk=mech().keep?mech().keep(B.blk):0;
-  B.en=3+(has('coroa')?1:0)+(B.turn==1&&has('vela')?1:0)+(has('ampulheta')&&B.turn%3==0?2:0);B.last=null;B.atkd=false;B.n=0;hook('turn');fire('turn');draw(5+(has('sino')?1:0)+(B.turn==1&&has('pena')?2:0)+(B.extra||0),true);B.extra=0}
- use(0);busy=false;if(!alive().length)return win();render()};
-async function enemyPhase(){busy=true;for(const i of ids()){use(i);if(B.hp<=0||CO.gone[i])continue;hook('end');fire('end');B.disc.push(...B.hand);B.hand=[];if(has('casco'))B.blk+=3}
+  B.en=3+(has('coroa')?1:0)+(B.turn==1&&has('vela')?1:0)+(has('ampulheta')&&B.turn%3==0?2:0)-(B.sap||0);B.sap=0;B.last=null;B.atkd=false;B.n=0;hook('turn');fire('turn');draw(5+(has('sino')?1:0)+(B.turn==1&&has('pena')?2:0)+(B.extra||0),true);B.extra=0}
+ busy=false;if(!alive().length){use(0);return win()}passTurn((B.turn-1)%CO.P.length)};
+/* passa a vez para o próximo lutador de pé que ainda não jogou */
+function passTurn(from){const N=CO.P.length;for(let k=0;k<N;k++){const i=(from+k)%N;if(!CO.ready[i]&&!CO.gone[i]){CO.turnOf=i;use(0);say('Vez de '+HEROES[CO.P[i].S.h].n);return render()}}use(0);return enemyPhase()}
+async function enemyPhase(){busy=true;CO.turnOf=-1;if(B.foes.some(f=>f.hp>0&&f.trait=='drain')&&B.turn%3==0)each(()=>B.sap=1);for(const i of ids()){use(i);if(B.hp<=0||CO.gone[i])continue;hook('end');fire('end');B.disc.push(...B.hand);B.hand=[];if(has('casco'))B.blk+=3}
  use(0);render();
- for(const f of B.foes){if(f.hp<=0)continue;f.blk=0;if(f.p){hurt(f,f.p,true);f.p--;await sleep(300);if(f.hp<=0)continue}
+ for(const f of B.foes){if(f.hp<=0)continue;f.blk=0;use(0);bossTurn(f);if(f.p){hurt(f,f.p,true);f.p--;await sleep(300);if(f.hp<=0)continue}
   for(const m of f.pat[f.i%f.pat.length].split(' ')){const k=m[0],[v,n]=m.slice(1).split('x').map(Number);
-   if(k=='a')for(let h=0;h<(n||1)&&f.hp>0;h++){const up_=standing();if(!up_.length)return lose();f.at=performance.now()+260;await sleep(220);
+   if(k=='a')for(let h=0;h<(n||1)+(f.trait=='swift'&&f.hp<f.max/2?1:0)&&f.hp>0;h++){const up_=standing();if(!up_.length)return lose();f.at=performance.now()+260;await sleep(220);
      /* em grupos maiores cada golpe atinge mais de um lutador */
      for(const t of shuf(up_).slice(0,Math.ceil(CO.P.length/2))){use(t);
      if(B.dodge){B.dodge--;say(HEROES[S.h].n+' esquivou');continue}
-     let d=Math.max(0,Math.floor((v+f.str)*(f.w?.75:1)*(B.v?1.5:1)));const bl=Math.min(B.blk,d);B.blk-=bl;d-=bl;B.hp-=d;B.hurtT=performance.now()+260;say(`${HEROES[S.h].n}: ${d?'−'+d:'defendeu'}`);
-     hook('hurt',bl,d,f);if(d||bl)fire('hurt',bl,d,f);if(has('espinho'))hurt(f,3,true)}render()}
+     if(f.trait=='crush')B.blk=B.blk/2|0;let d=Math.max(0,Math.floor((v+f.str)*(f.w?.75:1)*(B.v?1.5:1)));const bl=Math.min(B.blk,d);B.blk-=bl;d-=bl;B.hp-=d;B.hurtT=performance.now()+260;say(`${HEROES[S.h].n}: ${d?'−'+d:'defendeu'}`);
+     if(f.trait=='vamp')f.hp=Math.min(f.max,f.hp+d);hook('hurt',bl,d,f);if(d||bl)fire('hurt',bl,d,f);if(has('espinho'))hurt(f,3,true)}render()}
    if(k=='b')f.blk+=v;if(k=='s')f.str+=v;if(k=='w'||k=='v')for(const i of ids()){use(i);B[k]+=v}}
   f.i++;if(f.w)f.w--;if(f.v)f.v--;render();await sleep(200)}
- for(const i of ids()){use(i);if(B.w)B.w--;if(B.v)B.v--}
+ for(const i of ids()){use(i);if(B.w)B.w--;if(B.v)B.v--;if(B.hp>0)playerCurse()}
  use(0);if(!alive().length)return win();if(!standing().length)return lose();startTurn()}
 const standing=()=>ids().filter(i=>{use(i);return B.hp>0&&!CO.gone[i]});
 win=async()=>{if(!CO)return baseWin();if(CO.over)return;CO.over=true;busy=true;render();await sleep(700);
- each(i=>{fire('win');S.hp=B.hp<=0?Math.round(S.max*.3):Math.min(S.max,B.hp+8+(has('raiz')?8:0));gold(B.type=='boss'?90:B.type=='elite'?50:22);
+ each(i=>{fire('win');S.hp=B.hp<=0?Math.round(S.max*.25):Math.min(S.max,B.hp+8+(has('raiz')?8:0));gold(B.type=='boss'?90:B.type=='elite'?50:22);
   const relic=B.type=='elite'?relicOpts()[0]:null;addRelic(relic);if(S.potions.length<3&&Math.random()<.4)S.potions.push(rnd(POTIONS.length));CO.offer[i]={cards:cardOpts(),relic};CO.done[i]=!!CO.gone[i]});
  CO.boss=B.type=='boss';CO.fighting=false;busy=false;if(CO.boss&&CO.act==2){CO.won=true;screen='coEnd'}else screen='coReward';render()};
 lose=()=>{if(!CO)return baseLose();CO.won=false;CO.over=true;screen='coEnd';busy=false;render()};
@@ -129,17 +149,17 @@ async function run(i,m){if(!CO)return;
  if(m.a=='do')return roomDo(i,m.k,m.v);
  if(m.a=='toss'){use(i);S.potions.splice(m.i,1);use(0);return render()}
  if(m.a=='check')return advanceCo();
- if(screen!='combat'||CO.over||CO.ready[i])return;use(i);
+ if(screen!='combat'||CO.over||CO.ready[i]||i!==CO.turnOf)return;use(i);
  if(B.hp>0){if(m.a=='play')await play(m.i,m.t);
   if(!CO||screen!='combat')return;use(i);
   if(m.a=='drink'&&S.potions[m.i]!==undefined)await drink(m.i);
   if(m.a=='end')CO.ready[i]=true}
  if(!CO)return;use(0);await advanceCo()}
 async function advanceCo(){if(!CO||!CO.P.length)return;const all=a=>ids().every(i=>a[i]||CO.gone[i]);
- if(screen=='coReward'){if(!all(CO.done))return render();CO.over=false;if(CO.boss){each(()=>S.hp=Math.min(S.max,S.hp+Math.round(S.max*.7)));return newAct(CO.act+1)}return nextFloor()}
+ if(screen=='coReward'){if(!all(CO.done))return render();CO.over=false;if(CO.boss){each(()=>S.hp=Math.min(S.max,S.hp+Math.round(S.max*.5)));return newAct(CO.act+1)}return nextFloor()}
  if(screen=='map')return countVotes();
  if(ROOMS.includes(screen)){if(!all(CO.done))return render();return screen=='relic'?openMap():nextFloor()}
- if(screen=='combat'&&!CO.over&&all(CO.ready))return enemyPhase();render()}
+ if(screen=='combat'&&!CO.over){if(all(CO.ready))return enemyPhase();if(CO.ready[CO.turnOf]||CO.gone[CO.turnOf])return passTurn(CO.turnOf+1)}render()}
 /* ---------- rede ---------- */
 function leave(){if(CO&&CO.net){CO.net.send({t:'bye',id:CO.id,host:CO.host});CO.net.close()}if(CO)clearInterval(CO.beat);CO=null;S=null;B=null;busy=false;sel=null;view=null;screen='menu';render()}
 function over(msg){if(CO.net)CO.net.close();clearInterval(CO.beat);const c=newCo();c.msg=msg;CO=c;S=null;B=null;busy=false;screen='coMenu';render()}
@@ -168,10 +188,10 @@ function onNet(m){if(!CO)return;
   return}
  if(m.t=='bye'){if(m.host)over('O anfitrião saiu.');return}
  if(m.t=='lobby'){CO.last=Date.now();const k=m.list.findIndex(l=>l.id===CO.id);if(k<0){CO.msg=m.list.length>=4?'A sala está cheia.':'Entrando…';return render()}CO.me=k;CO.list=m.list;CO.msg=CO.pick==null?'Você entrou! Escolha seu lutador.':'Pronto. Esperando o anfitrião começar.';if(screen=='coHero')render();return}
- if(m.t=='state'&&m.to===CO.id){CO.last=Date.now();const key=JSON.stringify([m.screen,m.S,m.B,m.mates,m.offer,m.done,m.votes,m.stage]),old=B||{};
-  if(key!==CO.key){const changedScreen=screen!==m.screen;CO.key=key;S=m.S;B=m.B?{...m.B,fx:old.fx||[],poseT:old.poseT||0,pose:old.pose||0,hurtT:old.hurtT||0}:null;screen=m.screen;CO.P=[];CO.me=CO.me||1;CO.mates=m.mates;CO.won=m.won;CO.votes=m.votes;CO.offer=[];CO.offer[CO.me]=m.offer;CO.done=[];CO.done[CO.me]=m.done;CO.ready=[];CO.ready[CO.me]=!!(B&&CO.sent===B.turn+':'+S.act+':'+S.floor);CO.fighting=screen=='combat';busy=false;if(changedScreen){view=null;sel=null}
+ if(m.t=='state'&&m.to===CO.id){CO.last=Date.now();const key=JSON.stringify([m.screen,m.S,m.B,m.mates,m.offer,m.done,m.votes,m.stage,m.turnOf]),old=B||{};
+  if(key!==CO.key){const changedScreen=screen!==m.screen;CO.key=key;S=m.S;B=m.B?{...m.B,fx:old.fx||[],poseT:old.poseT||0,pose:old.pose||0,hurtT:old.hurtT||0}:null;screen=m.screen;CO.P=[];CO.me=CO.me||1;CO.mates=m.mates;CO.won=m.won;CO.votes=m.votes;CO.turnOf=m.turnOf;CO.offer=[];CO.offer[CO.me]=m.offer;CO.done=[];CO.done[CO.me]=m.done;CO.ready=[];CO.ready[CO.me]=!!(B&&CO.sent===B.turn+':'+S.act+':'+S.floor);CO.fighting=screen=='combat';busy=false;if(changedScreen){view=null;sel=null}
    if(B)B.foes.forEach(f=>{f.ht=0;f.at=0});render()}
-  for(const e of m.ev){if(e[0]=='n')baseNum(e[1],e[2],e[3],e[4]);if(e[0]=='s')baseSay(e[1]);if(e[0]=='f'&&B&&CARDS[e[1]]){B.fx.push({card:CARDS[e[1]],i:e[2],t0:performance.now(),dur:620,x0:52,y0:92,x1:e[3],y1:92});if(e[4]===CO.me){B.pose=3;B.poseT=performance.now()+320}}}}}
+  for(const e of m.ev){if(e[0]=='n')baseNum(e[1],e[2],e[3],e[4]);if(e[0]=='s')baseSay(e[1]);if(e[0]=='f'&&B&&CARDS[e[1]]){const at=slot(e[4]);B.fx.push({card:CARDS[e[1]],i:e[2],vr:e[5],t0:performance.now(),dur:620,x0:at.x+8,y0:at.y-28,x1:e[3],y1:92});CO.anim={i:e[4],pose:e[6],t:performance.now(),x:e[7],spin:spins(CARDS[e[1]])}}}}}
 /* ---------- cliques ---------- */
 G.addEventListener('click',ev=>{if(dragged)return;const el=ev.target.closest('[data-a]');if(!el||el.disabled)return;const a=el.dataset.a,v=el.dataset.v,stop=()=>{ev.stopPropagation()};
  if(a=='co'){stop();CO=newCo();screen='coMenu';return render()}
@@ -199,6 +219,7 @@ G.addEventListener('click',ev=>{if(dragged)return;const el=ev.target.closest('[d
  if(a=='end'){stop();sel=null;if(!CO.host){CO.sent=B.turn+':'+S.act+':'+S.floor;CO.ready[CO.me]=true;render()}return send({a:'end'})}
  if(a=='drink'){stop();view=null;send({a:'drink',i:+v});return render()}
  if(a=='foe'){stop();if(sel!==null){send({a:'play',i:sel,t:+v});sel=null}return}
+ if((a=='card'||a=='foe'||a=='end'||a=='drink')&&CO.turnOf!==(CO.host?0:CO.me)){stop();return baseSay('Espere a sua vez')}
  if(a=='card'){stop();let ok;view0(()=>ok=costOf(cardOf(B.hand[+v]))<=B.en);if(!ok)return;if(sel===+v){sel=null;return send({a:'play',i:+v,t:-1})}sel=+v;return render()}
 },true);
 render();

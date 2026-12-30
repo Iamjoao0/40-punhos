@@ -6,12 +6,12 @@ function sprite(o,pose){const key=[o.id,o.gi,pose].join();if(cache[key])return c
  const c=document.createElement('canvas');c.width=c.height=48;const g=c.getContext('2d'),sk=SK[o.skin],gi=o.gi,tr=o.trim;
  const R=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x|0,y|0,w,h)};
  const L=(x1,y1,x2,y2,w,col)=>{const n=Math.max(Math.abs(x2-x1),Math.abs(y2-y1))||1;for(let i=0;i<=n;i++)R(Math.round(x1+(x2-x1)*i/n)-(w>>1),Math.round(y1+(y2-y1)*i/n)-(w>>1),w,w,col)};
- const bob=pose==1?1:0,lean=pose==3||pose==4?3:pose==2?-2:pose==5?-4:0,hx=22+lean,hy=12+bob,wide=o.mk=='peso'?3:0;
+ const bob=pose==1?1:pose==8?6:0,lean=pose==3||pose==4?3:pose==2?-2:pose==5||pose==6?-4:pose==7?1:pose==8?4:0,hx=22+lean,hy=12+bob,wide=o.mk=='peso'?3:0;
  /* perna de trás */L(20,32+bob,15,39,5,shade(gi,.55));L(15,39,13,45,4,shade(gi,.55));R(10,44,7,3,shade(tr,.6));
  /* braço de trás */const back=pose==3?[13,27]:pose==5?[10,18]:[31,23+bob];L(19+lean,22+bob,back[0],back[1],4,shade(sk,.65));R(back[0]-2,back[1]-2,5,5,o.wp=='g'?shade(tr,.6):shade(sk,.65));
  /* tronco */for(let y=19;y<33;y++){const t=(y-19)/14,x=16+lean*(1-t)-wide;R(x,y+bob,13+wide*2-(t>.6?1:0),1,gi);R(x,y+bob,3,1,shade(gi,.7));R(x+10+wide*2,y+bob,2,1,shade(gi,1.25))}
  L(hx-1,20+bob,hx+2,27+bob,2,sk);R(16-wide,30+bob,13+wide*2,3,tr);R(17,32+bob,2,6,tr);
- /* perna da frente */if(pose==4){L(25,32,35,29,5,gi);L(35,29,44,24,4,gi);R(43,21,4,6,tr)}else{L(25,32+bob,31,38,5,gi);L(31,38,32,45,4,shade(gi,.85));R(30,44,8,3,tr)}
+ /* perna da frente */if(pose==4){L(25,32,35,29,5,gi);L(35,29,44,24,4,gi);R(43,21,4,6,tr)}else if(pose==6){L(24,31,31,20,5,gi);L(31,20,40,8,4,gi);R(39,4,6,5,tr)}else if(pose==8){L(25,38,34,43,5,gi);L(34,43,45,45,4,gi);R(43,42,5,5,tr)}else{L(25,32+bob,31,38,5,gi);L(31,38,32,45,4,shade(gi,.85));R(30,44,8,3,tr)}
  /* cabeça */R(hx-5,hy-6,11,12,sk);R(hx-5,hy-6,3,12,shade(sk,.78));R(hx+2,hy-1,2,2,'#16101a');R(hx+2,hy-3,4,1,shade(o.hair,.8));R(hx+5,hy+1,2,2,sk);R(hx+1,hy+3,4,1,shade(sk,.5));
  const H=o.hair,h2=shade(H,1.4),cut=o.cut;
  if(cut!=6){R(hx-6,hy-8,13,4,H);R(hx-6,hy-5,3,7,H);R(hx-3,hy-8,6,1,h2)}
@@ -20,8 +20,8 @@ function sprite(o,pose){const key=[o.id,o.gi,pose].join();if(cache[key])return c
  if(cut==5){for(let i=0;i<5;i++)R(hx-7+i*3,hy-11+(i%2)*2,3,5,H)}if(cut==6){R(hx-4,hy-7,9,1,shade(sk,1.15));R(hx-5,hy+5,9,3,H);R(hx-2,hy+8,5,3,H);R(hx+1,hy-4,5,1,H)}
  if(cut==7){R(hx-6,hy-8,13,7,H);R(hx+1,hy-2,5,3,tr);R(hx+3,hy-1,2,2,'#16101a');R(hx-10,hy-6,4,3,tr)}
  R(hx-6,hy-5,13,2,tr);R(hx-10,hy-4+bob,4,2,tr);
- /* braço da frente */const f=pose==2?[14,22]:pose==3?[43,21]:pose==4?[20,17]:pose==5?[34,30]:[35,24+bob];
- const el=pose==3?[34,22]:pose==2?[20,28]:[28,29+bob];L(25+lean,21+bob,el[0],el[1],5,gi);L(el[0],el[1],f[0],f[1],4,sk);
+ /* braço da frente */const f=pose==2?[14,22]:pose==3?[43,21]:pose==4?[20,17]:pose==5?[34,30]:pose==6?[14,24]:pose==7?[36,5]:pose==8?[20,40]:[35,24+bob];
+ const el=pose==7?[34,19]:pose==3?[34,22]:pose==2?[20,28]:[28,29+bob];L(25+lean,21+bob,el[0],el[1],5,gi);L(el[0],el[1],f[0],f[1],4,sk);
  const fc=o.wp=='g'?tr:o.wp=='w'?'#efe6d0':sk;R(f[0]-3,f[1]-3,o.wp=='g'?8:5,o.wp=='g'?7:5,fc);R(f[0]-3,f[1]+1,o.wp=='g'?8:5,1,shade(fc,.7));
  const[x,y]=f,W=o.wp;
  if(W=='s'||W=='k'||W=='d'){const l=W=='s'?17:9,up=pose==3?0:-l;L(x+1,y-1,x+(pose==3?l:5),y+(pose==3?-1:up),2,'#dfe8f4');R(x-1,y-3,5,2,'#e0b040')}
@@ -41,7 +41,7 @@ const CABECA=names('Cabeçada|Testada|Salto de Crânio|Cabeçada de Búfalo|Head
 const GIRA=names('Armada|Meia-Lua|Martelo Cruzado|Roda Infinita|Aú|Tornado|Furacão 540|Pirueta|Dragão Girando|Windmill|Headspin|Flare|Power Move|Tenkan|Roda de Braços|Six Step|360');
 const PEGA=names('Ippon|Quadril|Queda Suprema|Pegada|Imobilização|Puxada|Triângulo|Raspagem|Chave de Braço|Mata-Leão|Montada|Passagem|Yorikiri|Hatakikomi|Suplex|Pilão|Desarme|Neutralizar|Ikkyo|Kotegaeshi|Shiho-Nage|Irimi|Agarre|Kimura|Chave de Joelho|Urso|Medalha|Rolamento|Cinturada|Arremesso|Gravata|Souplesse|Titã|Torção|Projeção|Agarrão|Derrubada|Levantar|Grande Disputa|Cerco|Pororoca|Encontrão|Clinch');
 const MAO=names('Atemi|Seiken|Palma|Shuto');
-function kind(c){const o=HEROES[c.h],n=c.n;
+function kind(c){if(c.kind)return c.kind;const o=HEROES[c.h],n=c.n;
  if(c.f.a===undefined)return c.f.p?'veneno':c.f.h?'cura':c.f.s?'furia':c.f.b?'escudo':(c.f.v||c.f.w)?'marca':c.f.e?'furia':'foco';
  if(o.mk=='mira'||n=='Kunai'||n=='Shuriken'||n=='Mil Sombras')return'tiro';
  if(JOELHO.has(n))return'joelho';if(CABECA.has(n))return'cabeca';if(CHUTE.has(n))return'chute';if(PEGA.has(n))return'pega';

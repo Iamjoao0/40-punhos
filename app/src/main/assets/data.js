@@ -39,6 +39,6 @@ Bia B.|Breaking|1|#30c0e0|7|#e04820|#f8f8f8|-|Boombox|variedade|Top Rock,1,a5;Fr
 Irmã Luz|Punho do Sopro|1|#d8d8d8|6|#e8a030|#a03818|-|Contas de Oração|chi|Palma,1,a5;Respirar,1,b6;Silêncio,0,b3;Sino,1,a6 w1;Lótus,1,b7 d1;Punho Calmo,1,a9;Iluminar,2,h8 b10;Mil Palmas,3,a3 x10
 Maximus|Gladiador|1|#8a5a20|2|#b02a20|#c8a848|s|Elmo da Arena|arena|Gládio,1,a6;Escudo Grande,1,b7;Rede,1,w2 v1;Tridente,2,a5 x3;Rugido da Plateia,1,s2;Avanço,1,a6 b6;Golpe de Areia,0,a3 w1;Ave César,3,a24 *
 Tonho|Maculelê|2|#140e0a|5|#e0b848|#2a6a3a|k|Grimas de Biriba|compasso|Grima,1,a6;Gingado,1,b6;Batida Dupla,1,a4 x2;Roda de Facão,2,a9 *;Atabaque,0,d1 b3;Salto do Canavial,1,a9;Canto,1,b7 s1;Festa de Santo Amaro,3,a9 x3 *`.split('\n');
-const HEROES=RAW.map((l,id)=>{const p=l.split('|');const[n,style,skin,hair,cut,gi,trim,wp,rel,mk]=p;return{id,n,style,skin:+skin,hair,cut:+cut,gi,trim,wp,rel,mk,hp:['peso','refluxo'].includes(mk)?88:76,
+const HEROES=RAW.map((l,id)=>{const p=l.split('|');const[n,style,skin,hair,cut,gi,trim,wp,rel,mk]=p;return{id,n,style,skin:+skin,hair,cut:+cut,gi,trim,wp,rel,mk,hp:['peso','refluxo'].includes(mk)?82:72,
  cards:p[10].split(';').map((c,j)=>{const[cn,cost,e]=c.split(',');const all=e.includes('*'),f={};e.split(' ').forEach(t=>{if(t!='*')f[t[0]]=+t.slice(1)});return{k:id*8+j,h:id,n:cn,c:+cost,f,all,r:j<5?0:j<7?1:2}})}});
 const CARDS=HEROES.flatMap(h=>h.cards);
