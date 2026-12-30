@@ -3,7 +3,7 @@ function fit(){const iw=innerWidth,ih=innerHeight;rot=ih>iw;const a=rot?ih:iw,b=
 addEventListener('resize',()=>{fit();render()});
 const rnd=n=>Math.random()*n|0,pick=a=>a[rnd(a.length)],shuf=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a},sleep=ms=>new Promise(r=>setTimeout(r,S&&S.fast?ms/2.5:ms));
 let AC,mute=false;
-function snd(f,d=.12,type='square',v=.05,slide=.5){if(mute)return;try{AC=AC||new AudioContext();const o=AC.createOscillator(),gn=AC.createGain(),t=AC.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*slide,t+d);gn.gain.setValueAtTime(v,t);gn.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(gn).connect(AC.destination);o.start();o.stop(t+d)}catch(e){}}
+function snd(f,d=.12,type='square',v=.05,slide=.5){if(mute)return;try{AC=AC||new AudioContext();const o=AC.createOscillator(),gn=AC.createGain(),t=AC.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*slide,t+d);gn.gain.setValueAtTime(Math.min(.45,v*2.8),t);gn.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(gn).connect(AC.destination);o.start();o.stop(t+d)}catch(e){}}
 /* inimigos: rivais dos 40 estilos, em cores sombrias */
 const PAT=[['a7','a5 b5','s1','a9'],['a5x2','b8','a8','v1'],['w1','a9','a4x2 b4'],['a6','a6 s1','a11']];
 const ACTS=[{n:'Ato 1 · Dojo ao Entardecer',hp:30,add:0,boss:['Mestre Tronco','#5a3a24','#e0b060',120,['a10','b12 s2','a5x3','a14']]},

@@ -7,8 +7,8 @@
 4. Entre nessa execução e baixe "40-punhos-apk" (um .zip com o app-debug.apk).
 5. No Android, abra o APK e permita "instalar apps desconhecidos".
 
-Jogar em dupla: os dois instalam o APK e ficam com internet.
-Um toca em "Jogar em dupla" > "Criar sala" e manda o código. O outro entra.
+Jogar em dupla: todos instalam o APK e ficam com internet.
+Um toca em "Jogar em grupo" > "Criar sala" e manda o código. Os outros (até 3) entram.
 
 Observações
 - É um APK de teste (debug). Para atualizar, talvez seja preciso
