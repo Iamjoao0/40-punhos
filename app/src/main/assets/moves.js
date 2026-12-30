@@ -74,6 +74,10 @@ meditar .3,0,14,0,12;.65,0,18,0,12`);
 def('joelho',`
 joelhada .2,.3,6,0,2;.37,1.15,22,.05,11;.65,1.15,18,.05,11
 joelhovoa .2,.2,30,-.05,11;.37,1.05,42,.1,11;.65,1.1,14,.1,11 g`);
+/* variações: mesmo golpe com outra entrada (salto em arco ou pião), usadas quando os básicos acabam */
+for(const p of Object.keys(POOL)){POOL[p+'+']=[];for(const [tag,fn] of [['arco',a=>[{...a,t:.17,x:a.x*.5,y:a.y+38,p:11}]],['piao',a=>[{...a,t:.1,x:a.x*.3,p:2,s:-1},{...a,t:.19,x:a.x*.6,p:9,s:1},{...a,t:.27,x:a.x*.85,p:2,s:-1}]]])for(const n of POOL[p]){
+ const K=MV[n].k,at=K.find(k=>k.t>=.3)||K[1],id=n+'~'+tag,pre=fn({...at,r:0,y:p=='postura'?0:at.y*.3});
+ MV[id]={gh:tag=='arco'||MV[n].gh,k:[K[0],...pre,...K.filter(k=>k.t>=.3)]};POOL[p+'+'].push(id)}}
 const MOVE={};
 const FAM={soco:['soco','joelho'],chute:['chute'],joelho:['joelho','chute'],cabeca:['soco'],pega:['pega','soco'],lamina:['arma','soco'],bastao:['arma','soco'],vento:['arma','longe'],tiro:['longe'],chicote:['longe']};
 const HINT=[[/rasteira|varr|baixo/i,'rasteira'],[/voador|voo/i,'voadora'],[/cabeç|testada|crânio/i,'cabecada'],[/martelo|machado|jodan|descend/i,'machado'],[/tornado|furac|pirueta|540/i,'tornado'],[/aú|estrela|roda/i,'estrela'],[/meia-lua|mortal|flare/i,'mortal'],[/suplex|souplesse/i,'suplex'],[/baiana|cinturada/i,'baiana'],[/tesoura/i,'tesoura'],[/estocada|fundo|tsuki/i,'estocada'],[/balestra|investida/i,'ombro'],[/joelh/i,'joelhada']];
@@ -81,7 +85,7 @@ HEROES.forEach(h=>{const used=new Set(),mine=h.cards.concat(CARDS.filter(c=>c.h=
  for(const c of mine){const atk=c.f.a!==undefined,k=kind(c);let pools=atk?FAM[k]||['soco']:['postura'];const far=k=='tiro'||k=='chicote';
   let id=atk&&!far?HINT.find(([re,m])=>re.test(c.n)&&!used.has(m))?.[1]:null;
   if(!id){const fall=atk?(far?['longe']:['soco','chute','arma','pega','joelho']):['postura'];
-   for(const p of [...pools,...fall]){const l=POOL[p];for(let i=0;i<l.length&&!id;i++){const m=l[(turn+i*5)%l.length]||l[i];if(!used.has(m))id=m}if(!id)id=l.find(m=>!used.has(m));if(id)break}}
+   for(const p of [...pools,...fall,...pools.map(q=>q+'+'),...fall.map(q=>q+'+')]){const l=POOL[p]||[];for(let i=0;i<l.length&&!id;i++){const m=l[(turn+i*5)%l.length]||l[i];if(!used.has(m))id=m}if(!id)id=l.find(m=>!used.has(m));if(id)break}}
   if(!id)id=(atk?POOL.soco:POOL.postura)[turn%10];
   used.add(id);MOVE[c.k]=id;turn++}});
 const IN=240,OUT=300;
