@@ -27,7 +27,7 @@ const view0=fn=>{if(!CO||!CO.host||!CO.P.length)return fn();const c=CO.cur;use(0
 const baseRender=render,baseFrame=frame,baseNum=num,baseSay=say,baseEffect=effect,baseStart=startTurn,baseEnd=endTurn,baseWin=win,baseLose=lose;
 num=(x,y,t,c)=>{if(CO&&CO.host)CO.ev.push(['n',x,y,t,c]);baseNum(x,y,t,c)};
 say=t=>{if(CO&&CO.host)CO.ev.push(['s',t]);baseSay(t)};
-effect=(card,f)=>{baseEffect(card,f);if(CO&&CO.host){const e=B.fx[B.fx.length-1];e.x0=slot(CO.cur).x+8;e.y0=slot(CO.cur).y-28;CO.anim={i:CO.cur,pose:B.pose||2,t:performance.now(),x:e.i<0||['tiro','chicote'].includes(kind(card))?0:e.x1-36,spin:spins(card)};CO.ev.push(['f',card.k,e.i,e.x1,CO.cur,e.vr,CO.anim.pose,CO.anim.x])}};
+effect=(card,f)=>{baseEffect(card,f);if(CO&&CO.host){const e=B.fx[B.fx.length-1];e.x0=slot(CO.cur).x+8;e.y0=slot(CO.cur).y-28;CO.ev.push(['f',card.k,e.i,e.x1,CO.cur,e.vr])}};
 function newPlayer(h){const hr=HEROES[h],b=h*8;return{h,curse:0,hp:hr.hp,max:hr.hp,gold:60,act:0,deck:[0,0,0,0,0,1,1,1,1,2].map(j=>({k:b+j,u:0})),relics:[],potions:[0],floor:0,pos:null,fast:false,used:0}}
 const info=i=>{const p=CO.P[i],pf=i===CO.cur?B:p.B,st=i===CO.cur?S:p.S;return{i,h:st.h,hp:Math.max(0,CO.fighting&&pf&&pf.hp!==undefined?pf.hp:st.hp),max:st.max,blk:CO.fighting&&pf&&pf.blk||0,ready:!!CO.ready[i],gone:!!CO.gone[i]}};
 const TIMING=['last','seen','tg','pose','poseT','hurtT','spin','spinT','dash','px'];
@@ -56,15 +56,15 @@ frame=now=>{if(now-lastDraw<31)return requestAnimationFrame(frame);lastDraw=now;
 /* ---------- formação do grupo: cada um no seu lugar ---------- */
 const slot=i=>[{x:24,y:130},{x:60,y:108},{x:96,y:130},{x:132,y:108}][i]||{x:24,y:130};
 function party(){const me=CO.host?0:CO.me,mine={i:me,h:S.h,hp:B.hp,max:S.max,blk:B.blk,me:true,ready:!!CO.ready[me]};return[mine,...(CO.mates||[])].sort((a,b)=>a.i-b.i)}
-const baseHero=drawHero,baseHud=heroHud;
+const baseHero=drawHero,baseHud=heroHud,baseMove=startMove;
+startMove=(c,hits,tx)=>{if(!CO)return baseMove(c,hits,tx);CO.anim={i:CO.cur,k:c.k,hits,tx,t0:performance.now()};CO.ev.push(['m',c.k,hits,tx,CO.cur])};
 heroHud=()=>CO?'':baseHud();
 drawHero=(now,idle)=>{if(!CO)return baseHero(now,idle);
- for(const p of party().sort((a,b)=>slot(a.i).y-slot(b.i).y)){const at=slot(p.i),an=CO.anim&&CO.anim.i===p.i&&now-CO.anim.t<480?CO.anim:null,turn=CO.turnOf===p.i;
-  let x=at.x+(turn&&!an?5:0),y=at.y,pose=(idle+p.i)%2,spin=0;
-  if(an){const u=Math.min(1,(now-an.t)/480),go=Math.sin(u*Math.PI);if(an.x)x+=(an.x-x)*Math.min(1,go*1.5);pose=an.pose;if(an.spin)spin=u*P2;y-=an.spin?go*14:0}
-  if(p.me&&now<B.hurtT)pose=5;
+ for(const p of party().sort((a,b)=>slot(a.i).y-slot(b.i).y)){const at=slot(p.i),an=CO.anim&&CO.anim.i===p.i?CO.anim:null,turn=CO.turnOf===p.i,x=at.x+(turn?5:0);
+  if(an&&p.hp>0&&drawMover(HEROES[p.h],an,x,at.y,64,now,S.fast?2:1))continue;
+  let pose=(idle+p.i)%2;if(p.me&&now<B.hurtT)pose=5;
   g.fillStyle=turn?'#7ee08a99':'#0007';g.fillRect((x-14)|0,at.y,28,3);
-  g.globalAlpha=p.hp>0&&!p.gone?1:.3;g.save();g.translate(x|0,y-32);if(spin)g.rotate(spin);g.drawImage(sprite(HEROES[p.h],pose),-32,-32,64,64);g.restore();g.globalAlpha=1;
+  g.globalAlpha=p.hp>0&&!p.gone?1:.3;g.drawImage(sprite(HEROES[p.h],pose),(x-32)|0,at.y-64,64,64);g.globalAlpha=1;
   if(turn){const b=(Math.sin(now/180)*2)|0;g.fillStyle='#ffd86a';for(let k=0;k<5;k++)g.fillRect((x-4+k)|0,at.y-68+b+k,9-k*2,1)}}};
 function partyHud(){const me=CO.host?0:CO.me,mine=CO.turnOf===me,who=party().find(p=>p.i===CO.turnOf);
  ui.querySelector('#relics')?.classList.add('low');
@@ -191,7 +191,7 @@ function onNet(m){if(!CO)return;
  if(m.t=='state'&&m.to===CO.id){CO.last=Date.now();const key=JSON.stringify([m.screen,m.S,m.B,m.mates,m.offer,m.done,m.votes,m.stage,m.turnOf]),old=B||{};
   if(key!==CO.key){const changedScreen=screen!==m.screen;CO.key=key;S=m.S;B=m.B?{...m.B,fx:old.fx||[],poseT:old.poseT||0,pose:old.pose||0,hurtT:old.hurtT||0}:null;screen=m.screen;CO.P=[];CO.me=CO.me||1;CO.mates=m.mates;CO.won=m.won;CO.votes=m.votes;CO.turnOf=m.turnOf;CO.offer=[];CO.offer[CO.me]=m.offer;CO.done=[];CO.done[CO.me]=m.done;CO.ready=[];CO.ready[CO.me]=!!(B&&CO.sent===B.turn+':'+S.act+':'+S.floor);CO.fighting=screen=='combat';busy=false;if(changedScreen){view=null;sel=null}
    if(B)B.foes.forEach(f=>{f.ht=0;f.at=0});render()}
-  for(const e of m.ev){if(e[0]=='n')baseNum(e[1],e[2],e[3],e[4]);if(e[0]=='s')baseSay(e[1]);if(e[0]=='f'&&B&&CARDS[e[1]]){const at=slot(e[4]);B.fx.push({card:CARDS[e[1]],i:e[2],vr:e[5],t0:performance.now(),dur:620,x0:at.x+8,y0:at.y-28,x1:e[3],y1:92});CO.anim={i:e[4],pose:e[6],t:performance.now(),x:e[7],spin:spins(CARDS[e[1]])}}}}}
+  for(const e of m.ev){if(e[0]=='n')baseNum(e[1],e[2],e[3],e[4]);if(e[0]=='s')baseSay(e[1]);if(e[0]=='f'&&B&&CARDS[e[1]]){const at=slot(e[4]);B.fx.push({card:CARDS[e[1]],i:e[2],vr:e[5],t0:performance.now(),dur:620,x0:at.x+8,y0:at.y-28,x1:e[3],y1:92})}if(e[0]=='m'&&CARDS[e[1]])CO.anim={i:e[4],k:e[1],hits:e[2],tx:e[3],t0:performance.now()}}}}
 /* ---------- cliques ---------- */
 G.addEventListener('click',ev=>{if(dragged)return;const el=ev.target.closest('[data-a]');if(!el||el.disabled)return;const a=el.dataset.a,v=el.dataset.v,stop=()=>{ev.stopPropagation()};
  if(a=='co'){stop();CO=newCo();screen='coMenu';return render()}

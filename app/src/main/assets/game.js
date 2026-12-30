@@ -57,14 +57,13 @@ async function play(hi,ti){const x=B.hand[hi];if(busy||!x)return;const c=cardOf(
  B.en-=cost;B.hand.splice(hi,1);const F={};for(const k in c.f)F[k]=up(k,c.f[k],x.u);
  let tgt=B.foes[ti]?.hp>0?B.foes[ti]:alive()[0];
  hook('pre',c,tgt);B.vr=variant(c);const all=c.all||!!hook('aoe'),atk=F.a!==undefined;render();say(c.n);
- if(atk){B.atkd=true;const k=kind(c),far=k=='tiro'||k=='chicote';B.dash=far?0:foeX(B.foes.indexOf(tgt))-(k=='pega'?30:40);B.pose=2;B.poseT=performance.now()+240;await sleep(240);
-  let hits=F.x||1;if(mech().hits)hits=mech().hits(hits);
+ if(atk){B.atkd=true;const k=kind(c),far=k=='tiro'||k=='chicote';let hits=F.x||1;if(mech().hits)hits=mech().hits(hits);
+  B.dash=far?0:foeX(B.foes.indexOf(tgt))-(k=='pega'?36:50);startMove(c,hits,far?HX+90:B.dash);await sleep(240);
   for(let h=0;h<hits;h++){const ts=all?alive():[tgt.hp>0?tgt:alive()[0]].filter(Boolean);if(!ts.length)break;
-   B.pose=poseFor(c,B.vr,h);B.poseT=performance.now()+340;if(spins(c)||B.vr==2&&!far&&h==0)B.spinT=performance.now();
    ts.forEach(f=>effect(c,f));await sleep(h?150:220);
    ts.forEach(f=>{let d=F.a+B.str;if(mech().dmg)d=mech().dmg(d,c,f);if(B.w)d*=.75;if(f.v)d*=1.5;hurt(f,d);hook('onhit',f)});render()}
   await sleep(180);B.dash=0;if(c.c>=3)shake()}
- else{B.pose=2;B.poseT=performance.now()+400;if(spins(c))B.spinT=performance.now();effect(c,tgt);snd(380,.2,'triangle',.07,2);await sleep(300)}
+ else{startMove(c,1,HX+90);await sleep(120);effect(c,tgt);snd(380,.2,'triangle',.07,2);await sleep(300)}
  if(F.b){B.blk+=F.b;num(HX,FY-20,'+'+F.b,'#8fd0ff')}if(F.e)B.en+=F.e;if(F.s)B.str+=F.s;if(F.h)heal(F.h);
  (all?alive():[tgt]).forEach(f=>{if(F.v)f.v+=F.v;if(F.w)f.w+=F.w;if(F.p)f.p+=F.p});
  hook('after',c,tgt);if(!F.h)B.disc.push(x);if(F.d)draw(F.d);
@@ -90,7 +89,8 @@ async function win(){busy=true;render();await sleep(700);fire('win');S.hp=Math.m
  S.pend={type:'reward',cards:cardOpts(),pot,relic,boss:t=='boss'};go('reward')}
 function lose(){S=null;saved=null;B={won:0};busy=false;go('end')}
 /* ---------- desenho ---------- */
-function drawHero(now,idle){const shadow=(x,y,r)=>{g.fillStyle='#0007';g.fillRect(x-r,y,r*2,3);g.fillRect(x-r+3,y-1,r*2-6,5)},hp=now<B.poseT?B.pose:now<B.hurtT?5:idle,dx=hp==3||hp==4?18:hp==5?-4:0;
+function startMove(c,hits,tx){B.move={k:c.k,hits,tx,t0:performance.now()}}
+function drawHero(now,idle){if(B.move&&drawMover(H(),B.move,HX,128,96,now,S.fast?2:1))return;const shadow=(x,y,r)=>{g.fillStyle='#0007';g.fillRect(x-r,y,r*2,3);g.fillRect(x-r+3,y-1,r*2-6,5)},hp=now<B.poseT?B.pose:now<B.hurtT?5:idle,dx=hp==3||hp==4?18:hp==5?-4:0;
   const goal=B.dash||HX;B.px=B.px===undefined?HX:B.px+(goal-B.px)*.3;const spin=B.spinT&&now-B.spinT<320?(now-B.spinT)/320:0,air=spin?Math.sin(spin*3.14)*14:0;
   shadow(B.px|0,124,18);g.save();g.translate((B.px+dx*.3)|0,80-air);if(spin)g.rotate(spin*6.283);g.drawImage(sprite(H(),hp),-48,-48,96,96);g.restore();
 }
