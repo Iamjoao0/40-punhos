@@ -2,7 +2,7 @@
    chave: tempo,avanço(0=casa,1=alvo),altura,voltas,pose,lado  — impacto em .35 */
 const MV={},POOL={};
 const def=(pool,list)=>list.trim().split('\n').forEach(l=>{const[n,k,gh]=l.trim().split(' ');
- MV[n]={gh:!!gh,k:['0,0,0,0,2',...k.split(';')].map(s=>{const[t,x,y,r,p,f]=s.split(',').map(Number);return{t,x,y,r,p,s:f===undefined||isNaN(f)?1:f}})};
+ MV[n]={gh:gh=='g',k:['0,0,0,0,2',...k.split(';')].map(s=>{const[t,x,y,r,p,f]=s.split(',').map(Number);return{t,x,y,r,p,s:f===undefined||isNaN(f)?1:f}})};
  const last=MV[n].k[MV[n].k.length-1];MV[n].k.push({t:1,x:0,y:0,r:Math.round(last.r),p:0,s:1});(POOL[pool]=POOL[pool]||[]).push(n)});
 def('soco',`
 direto .35,1,0,0,3;.65,1,0,0,3
@@ -81,10 +81,20 @@ for(const p of Object.keys(POOL)){POOL[p+'+']=[];for(const [tag,fn] of [['arco',
 /* golpes exclusivos dos dois mestres */
 def('assinatura',`
 proibida .06,-.15,0,0,8;.2,-.15,0,0,8;.28,.4,34,.5,10;.35,1,40,1,4;.4,1.1,6,1.5,13;.45,.9,52,2,6;.5,1.45,12,3,10,-1;.55,1,72,4,12;.6,1,92,4.5,13;.64,1.05,0,5,4;.72,1,0,5,8 g
+ib_socos .2,.6,0,0,2;.35,1,0,0,3;.45,.92,0,0,2;.57,1.05,0,.04,19;.66,1,0,0,19 n
+ib_cotovelo .2,.7,0,-.05,2;.35,1.18,2,.07,14;.46,1,8,-.09,17;.57,1.2,8,.12,14;.66,1.15,0,.05,14 n
+ib_swag .06,.3,0,0,2,-1;.12,.55,0,.06,3;.18,.2,6,-.08,2;.24,.5,0,.05,19;.29,.35,18,0,11;.36,1.05,6,-.1,6;.65,1.05,4,-.1,6 g
+ib_cuspida .2,.6,0,0,11;.35,1,0,0,4;.46,.85,4,0,11;.57,1,12,-.08,6;.66,1,6,-.05,6 n
+ib_gancho .2,.7,-6,0,18;.35,1.1,8,-.06,15;.45,1,-6,.06,18;.57,1.15,14,-.1,15;.66,1.1,4,0,15 n
+ib_jab .15,.5,4,0,2;.26,.65,0,0,2;.35,.95,0,0,3;.43,.75,3,0,2;.53,1,0,0,3;.66,.9,0,0,3 n
+ib_costela .2,.7,-10,.05,2;.35,1.15,-8,.1,18;.46,1,-10,.03,2;.57,1.2,-8,.1,18;.66,1.15,-8,.1,18 n
+ib_joelho .1,.1,0,-.05,2;.22,.5,26,-.08,11;.36,1.2,30,.1,11;.65,1.18,24,.1,11 g
+ib_palma .12,0,0,-.04,17;.27,0,8,-.08,17;.35,.1,0,.08,16;.65,.1,0,.06,16 n
 ibirixi .07,-.1,16,0,11;.13,-.1,0,0,9;.2,-.1,20,0,11,-1;.28,.5,0,0,9;.35,1,8,0,11;.41,.7,0,0,13;.46,1.15,22,.08,11;.52,.85,32,0,10,-1;.57,1.2,62,0,13;.63,1.05,0,.12,8;.72,1,0,0,9 g`);
+for(const n in MV)if(n.startsWith('ib_'))for(const k of MV[n].k){k.x=Math.min(k.x,1);k.r*=.45}
 const MOVE={};
 const FAM={soco:['soco','joelho'],chute:['chute'],joelho:['joelho','chute'],cabeca:['soco'],pega:['pega','soco'],lamina:['arma','soco'],bastao:['arma','soco'],vento:['arma','longe'],tiro:['longe'],chicote:['longe']};
-const HINT=[[/^Capoeira Proibida/,'proibida'],[/^Muay Thai Ibirixi/,'ibirixi'],[/rasteira|varr|baixo/i,'rasteira'],[/voador|voo/i,'voadora'],[/cabeç|testada|crânio/i,'cabecada'],[/martelo|machado|jodan|descend/i,'machado'],[/tornado|furac|pirueta|540/i,'tornado'],[/aú|estrela|roda/i,'estrela'],[/meia-lua|mortal|flare/i,'mortal'],[/suplex|souplesse/i,'suplex'],[/baiana|cinturada/i,'baiana'],[/tesoura/i,'tesoura'],[/estocada|fundo|tsuki/i,'estocada'],[/balestra|investida/i,'ombro'],[/joelh/i,'joelhada']];
+const HINT=[[/^Ibixibixi$/,'ib_socos'],[/^Cablick$/,'ib_cotovelo'],[/^Rancher Swag$/,'ib_swag'],[/^Cuspida$/,'ib_cuspida'],[/^Jefery$/,'ib_gancho'],[/^Ibixi Ibixi$/,'ib_jab'],[/^Ibixi Pow Pow$/,'ib_costela'],[/^Ibirixibi$/,'ib_joelho'],[/^Palmada de Vento$/,'ib_palma'],[/^Capoeira Proibida/,'proibida'],[/^Muay Thai Ibirixi/,'ibirixi'],[/rasteira|varr|baixo/i,'rasteira'],[/voador|voo/i,'voadora'],[/cabeç|testada|crânio/i,'cabecada'],[/martelo|machado|jodan|descend/i,'machado'],[/tornado|furac|pirueta|540/i,'tornado'],[/aú|estrela|roda/i,'estrela'],[/meia-lua|mortal|flare/i,'mortal'],[/suplex|souplesse/i,'suplex'],[/baiana|cinturada/i,'baiana'],[/tesoura/i,'tesoura'],[/estocada|fundo|tsuki/i,'estocada'],[/balestra|investida/i,'ombro'],[/joelh/i,'joelhada']];
 HEROES.forEach(h=>{const used=new Set(),mine=h.cards.concat(CARDS.filter(c=>c.h==h.id&&!h.cards.includes(c)));let turn=h.id;
  for(const c of mine){const atk=c.f.a!==undefined,k=kind(c);let pools=atk?FAM[k]||['soco']:['postura'];const far=k=='tiro'||k=='chicote';
   let id=atk&&!far?HINT.find(([re,m])=>re.test(c.n)&&!used.has(m))?.[1]:null;
@@ -99,7 +109,7 @@ function moveState(m,ms,hits){const mv=MV[MOVE[m.k]],hold=220+150*(Math.max(1,hi
  const a=K[i-1],b=K[i],q=Math.max(0,Math.min(1,(u-a.t)/(b.t-a.t||1))),L=(x,y)=>x+(y-x)*q;
  const st={x:L(a.x,b.x),y:L(a.y,b.y),r:L(a.r,b.r),s:b.s,p:q>.45?b.p:a.p||2,gh:mv.gh};
  /* golpes múltiplos: o corpo recua e bate de novo a cada acerto */
- if(hits>1&&ms>IN&&ms<IN+hold){const w=((ms-IN)%150)/150;st.x-=Math.sin(w*3.14)*.12;if(w<.4)st.p=2}
+ if(hits>1&&!MOVE[m.k].startsWith('ib_')&&ms>IN&&ms<IN+hold){const w=((ms-IN)%150)/150;st.x-=Math.sin(w*3.14)*.12;if(w<.4)st.p=2}
  return st}
 /* desenha o lutador em movimento; home = posição de origem, tx = posição de ataque */
 function drawMover(h,m,home,feet,size,now,speed){const ms=(now-m.t0)*speed,st=moveState(m,ms,m.hits);if(!st)return false;

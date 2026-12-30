@@ -27,3 +27,16 @@ NEW.forEach(d=>{const id=HEROES.length,[n,style,skin,hair,cut,gi,trim,wp,rel,mk]
  list.split(';').forEach((s,j)=>{const[cn,c,base,v]=s.split(','),f={};base.split(' ').forEach(t=>f[t[0]]=+t.slice(1));f.z=+v;
   CARDS.push({k:CARDS.length,h:id,n:cn,c:+c,f,all:false,r:[0,1,2,0,1,1,1,2][j],aff:true})});
  addRel('x'+id,...d.rel,id)});
+/* ---------- golpes do Ibirixi, com os nomes do vídeo ---------- */
+const NEW_DECK=(h,idx)=>idx.map(j=>HEROES[h].cards[j].k);
+HEROES[40].start=NEW_DECK(40,[0,0,0,1,1,1,1,2,3,4]);
+{const h=HEROES[41],wind=(g,e,t)=>{const x0=e.x0+8,x1=e.x1+24;for(let i=0;i<9;i++){const u=t*1.5-i*.06;if(u<0||u>1)continue;const x=x0+(x1-x0)*u,y=e.y1-24+(i%4)*9+Math.sin(u*9+i)*4;
+  g.fillStyle=i%2?'#dff8ff':'#8fdcff';g.fillRect(x|0,y|0,16,2);g.fillRect((x+12)|0,(y-3)|0,4,2);g.fillRect((x-10)|0,(y+3)|0,8,1)}
+  if(t<.3){g.fillStyle='#fff';const r=4+t*40;for(let k=0;k<12;k++)g.fillRect((x0+Math.cos(k/2)*r)|0,(e.y0+Math.sin(k/2)*r)|0,2,2)}};
+ /* nome antigo | nome | custo | efeitos | tipo | movimento */
+ const list=[['Joelhada Ibirixi','Ibixibixi',1,{a:4,x:2},'soco','ib_socos'],['Cotovelo Torto','Cablick',1,{a:5,x:2},'soco','ib_cotovelo'],['Teep de Ladinho','Rancher Swag',1,{a:8,v:1},'chute','ib_swag'],
+  ['Chute Ibirixi','Cuspida',1,{a:5,x:2},'chute','ib_cuspida'],['Voadora do Mestre','Jefery',2,{a:7,x:2},'soco','ib_gancho'],['Duplo Ibirixi','Ibixi Ibixi',0,{a:2,x:2},'soco','ib_jab'],
+  ['Joelho Pensativo','Ibixi Pow Pow',1,{a:4,x:2,w:1},'soco','ib_costela'],['Cotovelo Surpresa','Ibirixibi',2,{a:14},'joelho','ib_joelho'],['Chutão Professoral','Palmada de Vento',1,{a:7},'vento','ib_palma']];
+ const mine=list.map(([old,n,c,f,kind,move])=>{const card=h.cards.find(q=>q.n==old);Object.assign(card,{n,c,f,kind,move,all:move=='ib_palma'});if(move=='ib_palma')card.fx=wind;return card});
+ h.cards=[...mine,...h.cards.filter(c=>!mine.includes(c))];
+ h.start=[...mine.map(c=>c.k),...['b5','b5','b5'].map(()=>h.cards.find(c=>c.n=='Guarda do Mestre').k),h.cards.find(c=>c.n=='Muay Thai Ibirixi ☠').k]}

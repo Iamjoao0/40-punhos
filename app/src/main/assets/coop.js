@@ -28,7 +28,7 @@ const baseRender=render,baseFrame=frame,baseNum=num,baseSay=say,baseEffect=effec
 num=(x,y,t,c)=>{if(CO&&CO.host)CO.ev.push(['n',x,y,t,c]);baseNum(x,y,t,c)};
 say=t=>{if(CO&&CO.host)CO.ev.push(['s',t]);baseSay(t)};
 effect=(card,f)=>{baseEffect(card,f);if(CO&&CO.host){const e=B.fx[B.fx.length-1];e.x0=slot(CO.cur).x+8;e.y0=slot(CO.cur).y-28;CO.ev.push(['f',card.k,e.i,e.x1,CO.cur,e.vr])}};
-function newPlayer(h){const hr=HEROES[h],b=h*8;return{h,curse:0,hp:hr.hp,max:hr.hp,gold:60,act:0,deck:[0,0,0,0,0,1,1,1,1,2].map(j=>({k:b+j,u:0})),relics:[],potions:[0],floor:0,pos:null,fast:false,used:0}}
+function newPlayer(h){const hr=HEROES[h],b=h*8;return{h,curse:0,hp:hr.hp,max:hr.hp,gold:60,act:0,deck:(hr.start||[0,0,0,0,0,1,1,1,1,2].map(j=>b+j)).map(k=>({k,u:0})),relics:[],potions:[0],floor:0,pos:null,fast:false,used:0}}
 const info=i=>{const p=CO.P[i],pf=i===CO.cur?B:p.B,st=i===CO.cur?S:p.S;return{i,h:st.h,hp:Math.max(0,CO.fighting&&pf&&pf.hp!==undefined?pf.hp:st.hp),max:st.max,blk:CO.fighting&&pf&&pf.blk||0,ready:!!CO.ready[i],gone:!!CO.gone[i]}};
 const TIMING=['last','seen','tg','pose','poseT','hurtT','spin','spinT','dash','px'];
 const queueSync=()=>{if(CO&&CO.host&&!CO.syncT)CO.syncT=setTimeout(()=>{if(CO){CO.syncT=0;sync()}},120)};

@@ -55,7 +55,7 @@ const STYLE=[
 function drawCombo(g,e,t){const c=e.card,v=e.vr||0,self=e.i<0,x=self?e.x0:e.x1,y=self?e.y0:e.y1,far=['tiro','chicote'].includes(kind(c));
  if(v==1&&!self&&!far){g.save();g.translate(2*e.x1,0);g.scale(-1,1);drawFx(g,e,t);g.restore()}else drawFx(g,e,t);
  if(v==2&&t>.18)drawFx(g,{...e,y1:e.y1-9,y0:e.y0-9},Math.min(1,(t-.18)*1.2));
- g.globalAlpha=t>.65?Math.max(0,1-(t-.65)/.35):.92;g.save();g.translate(x,y);g.scale(1.5,1.5);g.translate(-x,-y);STYLE[c.h]?.(g,x,y,t,v==2?1.3:v==1?1.1:1);g.restore();g.globalAlpha=1;if(c.aff)drawAff(g,e,t)}
+ g.globalAlpha=t>.65?Math.max(0,1-(t-.65)/.35):.92;g.save();g.translate(x,y);g.scale(1.5,1.5);g.translate(-x,-y);STYLE[c.h]?.(g,x,y,t,v==2?1.3:v==1?1.1:1);g.restore();g.globalAlpha=1;if(c.aff)drawAff(g,e,t);if(c.fx)c.fx(g,e,t)}
 /* cada uso da mesma carta alterna entre 3 versões */
 const USES={};const variant=c=>(USES[c.k]=((USES[c.k]??-1)+1)%3);
 const poseFor=(c,v,h)=>{const k=kind(c);return(k=='chute'?[4,6,8]:k=='joelho'?[4,6,4]:k=='pega'?[3,8,7]:k=='tiro'||k=='chicote'?[3,3,7]:[3,7,4])[(v+h)%3]};

@@ -15,7 +15,7 @@ try{const j=JSON.parse(localStorage.getItem(KEY));if(j){saved=j.S;best=j.best||b
 const has=r=>S.relics.includes(r),H=()=>HEROES[S.h],mech=()=>M[H().mk][2];
 const cardOf=x=>CARDS[x.k];
 const fire=(ev,...a)=>{for(const r of S.relics)RELICS[r][3]?.[ev]?.(...a)};
-function newRun(h){const hr=HEROES[h],b=h*8;saved=null;S={h,curse,hp:hr.hp,max:hr.hp,gold:60,act:0,deck:[0,0,0,0,0,1,1,1,1,2].map(j=>({k:b+j,u:0})),relics:[],potions:[],floor:0,pos:null,fast:false,used:0,bosses:rollBosses()};startAct()}
+function newRun(h){const hr=HEROES[h],b=h*8;saved=null;S={h,curse,hp:hr.hp,max:hr.hp,gold:60,act:0,deck:(hr.start||[0,0,0,0,0,1,1,1,1,2].map(j=>b+j)).map(k=>({k,u:0})),relics:[],potions:[],floor:0,pos:null,fast:false,used:0,bosses:rollBosses()};startAct()}
 function startAct(){S.map=genMap();S.floor=0;S.pos=null;S.pend={type:'relic'};go('relic')}
 function genMap(){const m=[];for(let f=0;f<8;f++){if(f==7){m.push([{t:'boss',to:[]}]);continue}m.push([0,1,2].map(i=>({t:f==0?'fight':f==6?'rest':f==3&&i==1?'chest':pick(['fight','fight','fight','event','event','shop','rest',...(f>2?['elite','elite']:[])]),to:[]})))}
  for(let f=0;f<6;f++)m[f].forEach((n,i)=>{n.to=[i];const j=i+(Math.random()<.5?-1:1);if(j>=0&&j<3&&Math.random()<.65)n.to.push(j)});m[6].forEach(n=>n.to=[0]);return m}
