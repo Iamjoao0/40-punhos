@@ -27,7 +27,7 @@ const weigh=l=>shuf(l.flatMap(c=>Array([4,3,2][c.r]).fill(c.k))).filter((v,i,a)=
 const ownOpts=n=>{const b=basics(H());return weigh([...H().cards.filter(c=>!b.includes(c)),...affCards(S.h)]).slice(0,n)},neutralOpts=n=>weigh(NEUTRAL).slice(0,n);
 const cardOpts=(n=3)=>{const own=ownOpts(n),neu=neutralOpts(n);return Array.from({length:n},()=>Math.random()<.3?neu.pop():own.pop())};
 const gold=n=>S.gold+=Math.round(n*(has('moeda')?1.5:1));
-const up=(k,v,u)=>!u?v:k=='a'||k=='b'?Math.ceil(v*1.4):k=='x'||k=='e'?v:v+1;
+const up=(k,v,u)=>!u?v:k=='a'||k=='b'?Math.ceil(v*1.25):k=='x'||k=='e'?v:v+1;
 function text(x){const c=cardOf(x);return Object.entries(c.f).map(([k,v])=>{v=up(k,v,x.u);if(k=='z')return AFF[c.h][2].replaceAll('{v}',v);return{a:`Dano ${v}${c.all?' em todos':''}`,x:`${v} golpes`,b:`Bloqueio ${v}`,d:`Compra ${v}`,e:`+${v} energia`,v:`Vulnerável ${v}`,w:`Fraqueza ${v}`,p:`Veneno ${v}${c.all&&!c.f.a?' em todos':''}`,s:`+${v} Força`,h:`Cura ${v}, exaure`}[k]}).join('. ')+'.'}
 /* ---------- combate ---------- */
 const alive=()=>B.foes.filter(f=>f.hp>0);
