@@ -88,7 +88,7 @@ function coScreen(){const x=CO,me=x.host?0:x.me;let h='<div class="scr" style="b
  else if(screen=='coHero'){const l=x.host?x.lobby:x.list||[],can=x.host&&l.length>1&&l.every(p=>p.h!=null);
   h+=`<h2>Sala <span class="code">${x.code}</span></h2><div>${x.msg||''}</div>${lobbyHTML()}${roupasSala()}<div class="grid" style="max-height:${x.pick==null?220:128}px">${HEROES.map(o=>`<button class="hero" data-a="coPick" data-v="${o.id}"><img src="${pic(o,roupaDe(o.id))}" alt=""><b>${o.n}</b>${nivelMestre(o.id)?`<small style="color:#ffd86a">${estrelas(nivelMestre(o.id))}</small>`:''}<small>${o.style}</small></button>`).join('')}</div>${x.host?`<button class="btn" data-a="coStart" ${can?'':'disabled'}>Começar (${l.length}/4)</button>`:''}`}
  else if(screen=='coReward'){const o=x.offer[me],done=x.done[me];h+=`<h2>Vitória!</h2>`+(done||!o?'<div>Esperando o grupo…</div>':`${o.relic?`<div>Relíquia nova: ${RELICS[o.relic][0]} ${RELICS[o.relic][1]}</div>`:''}<div class="cards">${o.cards.map(k=>cardHTML({k,u:0},`data-a="coTake" data-v="${k}"`)).join('')}</div><button class="btn" data-a="coTake" data-v="-1">Pular carta</button>`)}
- else if(screen=='coEnd')h+=`<h1>${x.won?'GRUPO CAMPEÃO!':'NOCAUTE'}</h1>`;
+ else if(screen=='coEnd'){const p=x.won&&x.premio;h+=`<h1>${x.won?'GRUPO CAMPEÃO!':'NOCAUTE'}</h1>${p&&p.n?`<div class="titulo">MAESTRIA ${p.n}/5 <span>${estrelas(p.n)}</span></div><div class="row"><img style="width:120px;height:120px;image-rendering:pixelated" src="${foto(p.h,p.n)}" alt="">${cardHTML({k:HEROES[p.h].mestre[p.n-1].k,u:0})}</div><div>Nova roupa: ${ROUPAS[p.n]} · Nova carta: ${HEROES[p.h].mestre[p.n-1].n}</div>`:''}`}
  h+='<button class="btn" data-a="coExit">Sair</button></div>';if(h!==x.html||!ui.firstChild){x.html=h;ui.innerHTML=h}}
 /* ---------- partida: mapa em votação, lutas em grupo, salas individuais ---------- */
 const each=fn=>{for(const i of ids()){use(i);fn(i)}use(0)};
@@ -146,8 +146,12 @@ const standing=()=>ids().filter(i=>{use(i);return B.hp>0&&!CO.gone[i]});
 win=async()=>{if(!CO)return baseWin();if(CO.over)return;CO.over=true;busy=true;render();await sleep(700);
  each(i=>{fire('win');S.hp=B.hp<=0?Math.round(S.max*.25):Math.min(S.max,B.hp+8+(has('raiz')?8:0));gold(B.type=='boss'?90:B.type=='elite'?50:22);
   const relic=B.type=='elite'?relicOpts()[0]:null;addRelic(relic);if(S.potions.length<3&&Math.random()<.4)S.potions.push(rnd(POTIONS.length));CO.offer[i]={cards:cardOpts(),relic};CO.done[i]=!!CO.gone[i]});
- CO.boss=B.type=='boss';CO.fighting=false;busy=false;if(CO.boss&&CO.act==2){CO.won=true;screen='coEnd'}else screen='coReward';render()};
+ CO.boss=B.type=='boss';CO.fighting=false;busy=false;if(CO.boss&&CO.act==2){CO.won=true;use(0);premio();screen='coEnd'}else screen='coReward';render()};
 lose=()=>{if(!CO)return baseLose();CO.won=false;CO.over=true;screen='coEnd';busy=false;render()};
+/* vitória em grupo sobe a maestria: cada aparelho guarda a do próprio lutador, uma vez por partida.
+   Grava com a run solo (saved) para não trocá-la pela do grupo. */
+function premio(){if(!CO||CO.contou||!S)return;CO.contou=true;const h=S.h,n=nivelMestre(h);best.w=best.w||{};best.w[h]=n+1;CO.premio={h,n:n<5?n+1:0};
+ try{localStorage.setItem(KEY,JSON.stringify({S:saved,best}))}catch(e){}}
 /* ---------- ações (uma de cada vez) ---------- */
 function act(i,m){CO.chain=CO.chain.then(()=>run(i,m)).catch(e=>{console.error(e);busy=false})}
 async function run(i,m){if(!CO)return;
@@ -196,7 +200,7 @@ function onNet(m){if(!CO)return;
  if(m.t=='bye'){if(m.host)over('O anfitrião saiu.');return}
  if(m.t=='lobby'){CO.last=Date.now();const k=m.list.findIndex(l=>l.id===CO.id);if(k<0){CO.msg=m.list.length>=4?'A sala está cheia.':'Entrando…';return render()}CO.me=k;CO.list=m.list;CO.msg=CO.pick==null?'Você entrou! Escolha seu lutador.':'Pronto. Esperando o anfitrião começar.';if(screen=='coHero')render();return}
  if(m.t=='state'&&m.to===CO.id){CO.last=Date.now();const key=JSON.stringify([m.screen,m.S,m.B,m.mates,m.offer,m.done,m.votes,m.stage,m.turnOf]),old=B||{};
-  if(key!==CO.key){const changedScreen=screen!==m.screen;CO.key=key;S=m.S;B=m.B?{...m.B,fx:old.fx||[],poseT:old.poseT||0,pose:old.pose||0,hurtT:old.hurtT||0}:null;screen=m.screen;CO.P=[];CO.me=CO.me||1;CO.mates=m.mates;CO.won=m.won;CO.votes=m.votes;CO.turnOf=m.turnOf;CO.offer=[];CO.offer[CO.me]=m.offer;CO.done=[];CO.done[CO.me]=m.done;CO.ready=[];CO.ready[CO.me]=!!(B&&CO.sent===B.turn+':'+S.act+':'+S.floor);CO.fighting=screen=='combat';busy=false;if(changedScreen){view=null;sel=null}
+  if(key!==CO.key){const changedScreen=screen!==m.screen;CO.key=key;S=m.S;B=m.B?{...m.B,fx:old.fx||[],poseT:old.poseT||0,pose:old.pose||0,hurtT:old.hurtT||0}:null;screen=m.screen;CO.P=[];CO.me=CO.me||1;CO.mates=m.mates;CO.won=m.won;CO.votes=m.votes;CO.turnOf=m.turnOf;CO.offer=[];CO.offer[CO.me]=m.offer;CO.done=[];CO.done[CO.me]=m.done;CO.ready=[];CO.ready[CO.me]=!!(B&&CO.sent===B.turn+':'+S.act+':'+S.floor);CO.fighting=screen=='combat';busy=false;if(screen=='coEnd'&&m.won)premio();if(changedScreen){view=null;sel=null}
    if(B)B.foes.forEach(f=>{f.ht=0;f.at=0});render()}
   for(const e of m.ev){if(e[0]=='n')baseNum(e[1],e[2],e[3],e[4]);if(e[0]=='s')baseSay(e[1]);if(e[0]=='f'&&B&&CARDS[e[1]]){const at=slot(e[4]);B.fx.push({card:CARDS[e[1]],i:e[2],vr:e[5],t0:performance.now(),dur:620,x0:at.x+8,y0:at.y-28,x1:e[3],y1:92})}if(e[0]=='m'&&CARDS[e[1]])CO.anim={i:e[4],k:e[1],hits:e[2],tx:e[3],t0:performance.now()}}}}
 /* ---------- cliques ---------- */
