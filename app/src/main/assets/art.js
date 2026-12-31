@@ -80,7 +80,7 @@ function cardArt(c){const own=c.neutral&&(S?H():HEROES[0]),key=own?c.k+'_'+own.i
  for(let y=0;y<30;y++)px(g,0,y,48,1,`hsl(${hue},45%,${9+y*.6}%)`);
  const atk=c.f.a!==undefined,pose=!atk?2:k=='chute'||k=='joelho'?4:3,far=k=='tiro'||k=='chicote',self=['escudo','cura','furia','foco'].includes(k);
  g.drawImage(sprite(o,pose),self?0:far?-14:-6,-9);
- drawFx(g,{card:c,x0:self?24:10,y0:16,x1:36,y1:15},.42);if(c.aff)drawAff(g,{card:c,i:0,x0:12,y0:16,x1:34,y1:14},.3);return artc[key]=v.toDataURL()}
+ drawFx(g,{card:c,x0:self?24:10,y0:16,x1:36,y1:15},.42);if(c.aff)drawAff(g,{card:c,i:0,x0:12,y0:16,x1:34,y1:14},.3);if(c.peca)drawPeca(g,c.peca,35,3,c.f.a!==undefined?2:1);return artc[key]=v.toDataURL()}
 /* cenários */
 function drawBg(g,w,act,t){const P=[['#2b1b2e','#6e3b3a','#c96f4a','#3a2420'],['#0b1030','#1d2a5e','#3b4a8c','#161a2e'],['#1c0a12','#57141c','#b8401f','#24100e']][act];
  const R=(x,y,W,H,c)=>{g.fillStyle=c;g.fillRect(x|0,y|0,W,H)};

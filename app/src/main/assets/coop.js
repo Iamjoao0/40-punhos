@@ -20,7 +20,7 @@ function connect(code,me,onMsg,onStatus){const other=me=='h'?'g':'h';let ws,ping
 /* nada vindo da rede pode conter marcação */
 const safe=o=>typeof o=='string'?!/[<>"]/.test(o):o&&typeof o=='object'?Object.values(o).every(safe):true;
 /* ---------- contexto de cada jogador (só no anfitrião) ---------- */
-const PF=['hp','blk','str','v','w','r','spent','dodge','last','draw','hand','disc','c','n','pose','poseT','hurtT','atkd','atkN','extra','seen','tg','spin','dash','px','spinT','en'];
+const PF=['hp','blk','str','v','w','r','spent','dodge','last','draw','hand','disc','c','n','pose','poseT','hurtT','atkd','atkN','extra','seen','tg','spin','dash','px','spinT','en','peca','prom','coroa','usando'];
 function use(i){if(!CO||!CO.host||i===CO.cur||!CO.P[i])return;const a=CO.P[CO.cur];a.S=S;if(B)for(const k of PF)a.B[k]=B[k];CO.cur=i;const b=CO.P[i];S=b.S;if(B)for(const k of PF)B[k]=b.B[k]}
 const ids=()=>CO.P.map((p,i)=>i);
 const view0=fn=>{if(!CO||!CO.host||!CO.P.length)return fn();const c=CO.cur;use(0);try{fn()}finally{use(c)}};
@@ -69,7 +69,7 @@ drawHero=(now,idle)=>{if(!CO)return baseHero(now,idle);
 function partyHud(){const me=CO.host?0:CO.me,mine=CO.turnOf===me,who=party().find(p=>p.i===CO.turnOf);
  ui.querySelector('#relics')?.classList.add('low');
  ui.insertAdjacentHTML('beforeend',`<div class="team">${party().map(p=>`<div class="ally ${p.i===CO.turnOf?'turn':''} ${p.hp>0?'':'down'}"><img src="${pic(HEROES[p.h])}" alt=""><div><b>${p.me?'Você':HEROES[p.h].n}</b><div class="mini"><i style="width:${Math.max(0,p.hp/p.max*100)}%"></i><span>${Math.max(0,p.hp)}/${p.max}${p.blk?' 🛡'+p.blk:''}</span></div><small>${p.gone?'sem conexão':p.hp<=0?'caído':p.i===CO.turnOf?'jogando':p.ready?'já jogou':'na fila'}</small></div></div>`).join('')}</div>
- <div class="turnbar ${mine?'mine':''}">${mine?'SUA VEZ!':who?'Vez de '+HEROES[who.h].n:'Vez dos inimigos'}${B.r&&mine?' · '+M[HEROES[S.h].mk][0]+' '+B.r:''}</div>`);
+ <div class="turnbar ${mine?'mine':''}">${mine?'SUA VEZ!':who?'Vez de '+HEROES[who.h].n:'Vez dos inimigos'}${B.r&&mine?' · '+M[HEROES[S.h].mk][0]+' '+B.r:''}${mine&&modo()?' · '+modo():''}</div>`);
  const end=ui.querySelector('#end');if(end){end.disabled=!mine||B.hp<=0;end.textContent=B.hp<=0?'Caído':mine?'Passar a vez':'Aguarde'}
  if(!mine)ui.querySelectorAll('#hand .card').forEach(c=>c.classList.add('no'))}
 const KEYS='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -112,7 +112,7 @@ function coFight(type){use(0);CO.fighting=true;const N=CO.P.length;
  S.bosses=CO.bosses;const list=[rival(type)];if(type=='fight'&&(CO.floor>2||CO.act>0)&&Math.random()<.4)list.push(rival(type));const add=ACTS[S.act].add,m=1.06*(list.length>1?.65:1)*N;
  B={type,turn:0,en:0,fx:[],foes:list.map(e=>({...e,pat:e.pat.map(t=>t.replace(/a(\d+)/,(q,v)=>'a'+(+v+(type=='boss'?0:add>>1)+(S.act?1:0)))),max:Math.round(e.hp*m),hp:Math.round(e.hp*m),blk:0,str:0,v:0,w:0,p:0,i:0,phase:1,ht:0,at:0}))};
  screen='combat';view=null;CO.ready=[];CO.over=false;CO.turnOf=0;CO.anim=null;
- for(const i of ids()){use(i);Object.assign(B,{hp:S.hp,blk:has('pedra')?10:0,str:has('dente')?1:0,v:0,w:0,r:0,spent:0,dodge:0,last:null,draw:shuf(S.deck.map(x=>({...x}))),hand:[],disc:[],c:{},n:0,pose:0,poseT:0,hurtT:0,atkd:false,atkN:0,extra:0,seen:new Set(),tg:null,spin:false,dash:0,px:undefined,spinT:0});
+ for(const i of ids()){use(i);Object.assign(B,{hp:S.hp,blk:has('pedra')?10:0,str:has('dente')?1:0,v:0,w:0,r:0,spent:0,dodge:0,last:null,draw:shuf(S.deck.map(x=>({...x}))),hand:[],disc:[],c:{},n:0,pose:0,poseT:0,hurtT:0,atkd:false,atkN:0,extra:0,seen:new Set(),tg:null,spin:false,dash:0,px:undefined,spinT:0,peca:null,prom:0,coroa:false,usando:false});
   if(has('sal'))B.foes.forEach(f=>f.v=2);if(has('figa'))B.foes.forEach(f=>f.w=2);hook('start');fire('start')}
  startTurn()}
 startTurn=()=>{if(!CO)return baseStart();B.turn++;CO.ready=[];
