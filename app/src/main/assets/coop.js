@@ -109,8 +109,8 @@ function roomDo(i,k,v){if(!ROOMS.includes(screen)||CO.done[i])return;use(i);cons
  if(screen=='event'&&k=='ev'&&EVENTS[p.e][3][v]){EVENTS[p.e][3][v][1]();done=true}
  if(done)CO.done[i]=true;use(0);advanceCo()}
 function coFight(type){use(0);CO.fighting=true;const N=CO.P.length;
- S.bosses=CO.bosses;const list=[rival(type)];if(type=='fight'&&(CO.floor>2||CO.act>0)&&Math.random()<.4)list.push(rival(type));const add=ACTS[S.act].add,m=(list.length>1?.65:1)*N;
- B={type,turn:0,en:0,fx:[],foes:list.map(e=>({...e,pat:e.pat.map(t=>t.replace(/a(\d+)/,(q,v)=>'a'+(+v+(type=='boss'?0:add>>1)))),max:Math.round(e.hp*m),hp:Math.round(e.hp*m),blk:0,str:0,v:0,w:0,p:0,i:0,phase:1,ht:0,at:0}))};
+ S.bosses=CO.bosses;const list=[rival(type)];if(type=='fight'&&(CO.floor>2||CO.act>0)&&Math.random()<.4)list.push(rival(type));const add=ACTS[S.act].add,m=1.06*(list.length>1?.65:1)*N;
+ B={type,turn:0,en:0,fx:[],foes:list.map(e=>({...e,pat:e.pat.map(t=>t.replace(/a(\d+)/,(q,v)=>'a'+(+v+(type=='boss'?0:add>>1)+(S.act?1:0)))),max:Math.round(e.hp*m),hp:Math.round(e.hp*m),blk:0,str:0,v:0,w:0,p:0,i:0,phase:1,ht:0,at:0}))};
  screen='combat';view=null;CO.ready=[];CO.over=false;CO.turnOf=0;CO.anim=null;
  for(const i of ids()){use(i);Object.assign(B,{hp:S.hp,blk:has('pedra')?10:0,str:has('dente')?1:0,v:0,w:0,r:0,spent:0,dodge:0,last:null,draw:shuf(S.deck.map(x=>({...x}))),hand:[],disc:[],c:{},n:0,pose:0,poseT:0,hurtT:0,atkd:false,atkN:0,extra:0,seen:new Set(),tg:null,spin:false,dash:0,px:undefined,spinT:0});
   if(has('sal'))B.foes.forEach(f=>f.v=2);if(has('figa'))B.foes.forEach(f=>f.w=2);hook('start');fire('start')}

@@ -9,13 +9,16 @@ const PAT=[['a7','a5 b5','s1','a9'],['a5x2','b8','a8','v1'],['w1','a9','a4x2 b4'
 const ACTS=[{n:'Ato 1 · Dojo ao Entardecer',hp:30,add:0,boss:['Mestre Tronco','#5a3a24','#e0b060',120,['a10','b12 s2','a5x3','a14']]},
 {n:'Ato 2 · Telhados de Neon',hp:52,add:4,boss:['Rainha da Gaiola','#2a1850','#40e0ff',200,['a14','w2 b14','a7x3','s3']]},
 {n:'Ato 3 · Arena do Vulcão',hp:76,add:8,boss:['O Invicto','#1a0a0c','#ff3a2a',300,['a18','b18 s2','a8x3','v2 a12','a24']]}];
-let S=null,B=null,sel=null,busy=false,screen='menu',view=null,saved=null,best={wins:0,curse:0,champ:{}},curse=0;
+let S=null,B=null,sel=null,busy=false,screen='menu',view=null,saved=null,best={wins:0,champ:{},ch:{},pick:{}},curse=0;
+/* desafios: cumulativos, liberados por lutador vencendo os 3 atos */
+const DESAFIOS=['Inimigos com +8% de vida','Inimigos causam +1 de dano','Você tem -8 de vida máxima','Campeões começam com +2 de Força','Mercado 25% mais caro','Descanso cura 20% em vez de 30%','Chefes com +15% de vida','Inimigos começam com 8 de bloqueio','Cura depois da luta cai de 8 para 4','Inimigos com +1 de Força e +10% de vida'];
+const lv=()=>(S&&S.lv)||0,liberado=h=>best.champ[h]?Math.max(1,(best.ch||{})[h]||0):0,caro=v=>lv()>=5?Math.round(v*1.25):v,sono=()=>lv()>=6?.2:.3;
 const KEY='punhos-v1';const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({S:S||saved,best}))}catch(e){}};
 try{const j=JSON.parse(localStorage.getItem(KEY));if(j){saved=j.S;best=j.best||best}}catch(e){}
 const has=r=>S.relics.includes(r),H=()=>HEROES[S.h],mech=()=>M[H().mk][2];
 const cardOf=x=>CARDS[x.k];
 const fire=(ev,...a)=>{for(const r of S.relics)RELICS[r][3]?.[ev]?.(...a)};
-function newRun(h){const hr=HEROES[h],b=h*8;saved=null;S={h,curse,hp:hr.hp,max:hr.hp,gold:60,act:0,deck:startDeck(hr),relics:[],potions:[],floor:0,pos:null,fast:false,used:0,bosses:rollBosses()};startAct()}
+function newRun(h){const hr=HEROES[h],b=h*8;saved=null;const n=Math.min(curse,liberado(h)),hp=hr.hp-(n>=3?8:0);curse=0;S={h,lv:n,hp,max:hp,gold:60,act:0,deck:startDeck(hr),relics:[],potions:[],floor:0,pos:null,fast:false,used:0,bosses:rollBosses()};startAct()}
 function startAct(){S.map=genMap();S.floor=0;S.pos=null;S.pend={type:'relic'};go('relic')}
 function genMap(){const m=[];for(let f=0;f<8;f++){if(f==7){m.push([{t:'boss',to:[]}]);continue}m.push([0,1,2].map(i=>({t:f==0?'fight':f==6?'rest':f==3&&i==1?'chest':pick(['fight','fight','fight','event','event','shop','rest',...(f>2?['elite','elite']:[])]),to:[]})))}
  for(let f=0;f<6;f++)m[f].forEach((n,i)=>{n.to=[i];const j=i+(Math.random()<.5?-1:1);if(j>=0&&j<3&&Math.random()<.65)n.to.push(j)});m[6].forEach(n=>n.to=[0]);return m}
@@ -39,9 +42,10 @@ function rival(type){const A=ACTS[S.act];
  let h;do h=pick(HEROES);while(h.id==S.h);const el=type=='elite';
  const tr=el?pick(Object.keys(TRAITS)):null;return{n:(el?'Campeão ':'')+h.n+' · '+(tr?TRAITS[tr][0]:h.style),trait:tr,hp:Math.round(A.hp*(el?2.2:1)),pat:el?['a10','b10 s2','a5x3','a13']:pick(PAT),big:el?1.35:1,look:{...h,id:200+h.id,gi:shade(h.gi,.6),trim:el?'#ff3355':shade(h.trim,.8),mk:h.mk}}}
 function fight(type){let list=[rival(type)];if(type=='fight'&&(S.floor>2||S.act>0)&&Math.random()<.4)list.push(rival(type));
- const m=(1+S.curse*.12)*(list.length>1?.65:1)*[1,.92,.85][S.act],add=ACTS[S.act].add-[0,1,3][S.act];
+ const n=lv(),boss=type=='boss',m=1.06*(n>=1?1.08:1)*(n>=7&&boss?1.15:1)*(n>=10?1.1:1)*(list.length>1?.65:1)*[1,.92,.85][S.act],add=ACTS[S.act].add-[0,1,3][S.act];
+ const mais=(S.act?1:0)+(n>=2?1:0),forca=(n>=4&&type=='elite'?2:0)+(n>=10?1:0);
  B={type,turn:0,en:0,hp:S.hp,blk:has('pedra')?10:0,str:has('dente')?1:0,c:{},n:0,v:0,w:0,r:0,spent:0,dodge:0,last:null,draw:shuf(S.deck.map(x=>({...x}))),hand:[],disc:[],fx:[],pose:0,poseT:0,hurtT:0,
- foes:list.map(e=>({...e,pat:e.pat.map(t=>t.replace(/a(\d+)/,(q,v)=>'a'+(+v+(type=='boss'?0:add>>1)))),max:Math.round(e.hp*m),hp:Math.round(e.hp*m),blk:0,str:S.curse>>1,v:has('sal')?2:0,w:has('figa')?2:0,p:0,i:rnd(type=='boss'?1:e.pat.length),phase:1,ht:0,at:0,shown:1}))};
+ foes:list.map(e=>({...e,pat:e.pat.map(t=>t.replace(/a(\d+)/,(q,v)=>'a'+(+v+(boss?0:add>>1)+mais))),max:Math.round(e.hp*m),hp:Math.round(e.hp*m),blk:n>=8?8:0,str:forca,v:has('sal')?2:0,w:has('figa')?2:0,p:0,i:rnd(type=='boss'?1:e.pat.length),phase:1,ht:0,at:0,shown:1}))};
  screen='combat';hook('start');fire('start');if(type=='boss')say(list[0].n);startTurn()}
 function startTurn(){B.turn++;if(B.turn>1)B.blk=mech().keep?mech().keep(B.blk):0;B.en=3+(has('coroa')?1:0)+(B.turn==1&&has('vela')?1:0)+(has('ampulheta')&&B.turn%3==0?2:0)-(B.sap||0);B.sap=0;B.last=null;B.atkd=false;B.n=0;hook('turn');fire('turn');draw(5+(has('sino')?1:0)+(B.turn==1&&has('pena')?2:0)+(B.extra||0),true);B.extra=0;busy=false;if(!alive().length)return win();if(B.hp<=0)return lose();render()}
 function draw(n,opening){while(n--){if(!B.draw.length){B.draw=shuf(B.disc);B.disc=[]}if(!B.draw.length||B.hand.length>=9)break;B.hand.push(B.draw.pop());if(!opening)hook('drawn')}}
@@ -86,9 +90,9 @@ async function endTurn(){if(busy)return;busy=true;sel=null;hook('end');fire('end
    if(k=='b')f.blk+=v;if(k=='s')f.str+=v;if(k=='w')B.w+=v;if(k=='v')B.v+=v}
   f.i++;if(f.w)f.w--;if(f.v)f.v--;render();await sleep(200)}
  if(!alive().length)return win();if(B.w)B.w--;if(B.v)B.v--;playerCurse();startTurn()}
-async function win(){busy=true;render();await sleep(700);fire('win');S.hp=Math.min(S.max,B.hp+8+(has('raiz')?8:0));const t=B.type;gold(t=='boss'?90:t=='elite'?50:18+rnd(12));snd(523,.4,'triangle',.08,2);
+async function win(){busy=true;render();await sleep(700);fire('win');S.hp=Math.min(S.max,B.hp+(lv()>=9?4:8)+(has('raiz')?8:0));const t=B.type;gold(t=='boss'?90:t=='elite'?50:18+rnd(12));snd(523,.4,'triangle',.08,2);
  const relic=t=='elite'?relicOpts()[0]:null;addRelic(relic);let pot=null;if(Math.random()<.4&&S.potions.length<3){pot=rnd(POTIONS.length);S.potions.push(pot)}busy=false;
- if(t=='boss'&&S.act==2){best.wins++;best.champ[S.h]=1;best.curse=Math.max(best.curse,Math.min(10,S.curse+1));S=null;saved=null;B={won:1};return go('end')}
+ if(t=='boss'&&S.act==2){const h=S.h,antes=liberado(h);best.wins++;best.champ[h]=1;best.ch=best.ch||{};best.ch[h]=Math.max(antes,Math.min(10,lv()+1));const novo=best.ch[h]>antes?best.ch[h]:0;S=null;saved=null;B={won:1,h,novo};return go('end')}
  S.pend={type:'reward',cards:cardOpts(),pot,relic,boss:t=='boss'};go('reward')}
 function lose(){S=null;saved=null;B={won:0};busy=false;go('end')}
 /* ---------- desenho ---------- */
@@ -115,12 +119,12 @@ const potBox=(i,a)=>`<button class="panel item" ${a}><div style="font-size:30px"
 const bar=(x,y,h,m,b)=>`<div class="hp ${b?'bk':''}" style="left:${x*3-55}px;top:${y*3}px"><i style="width:${Math.max(0,h/m*100)}%"></i><b>${Math.max(0,h)}/${m}${b?' 🛡'+b:''}</b></div>`;
 const stat=o=>[['str','Força'],['v','Vuln.'],['w','Fraco'],['p','Veneno']].filter(a=>o[a[0]]).map(a=>`${a[1]} ${o[a[0]]}`).join(' · ');
 const intent=f=>f.pat[f.i%f.pat.length].split(' ').map(m=>{const k=m[0],[v,n]=m.slice(1).split('x').map(Number);return k=='a'?`⚔️${Math.max(0,Math.floor((v+f.str)*(f.w?.75:1)*(B.v?1.5:1)))}${n?'×'+n:''}`:{b:'🛡️',s:'💪',w:'💧',v:'🎯'}[k]}).join(' ');
-const topbar=()=>`<div id="top"><b style="color:#ffd86a">${H().n} · ${H().style}</b><span style="color:#ff7a6a">❤️ ${Math.max(0,screen=='combat'?B.hp:S.hp)}/${S.max}</span><span>🪙 ${S.gold}</span><span>${ACTS[S.act].n}</span><span style="margin-left:auto"></span>${[0,1,2].map(i=>S.potions[i]===undefined?'<span class="slot"></span>':`<button class="slot" data-a="pot" data-v="${i}">${POTIONS[S.potions[i]].i}</button>`).join('')}<button data-a="aff" data-v="${S.h}">✦</button><button data-a="deck">🂠 ${S.deck.length}</button><button data-a="fast">${S.fast?'⏩':'▶️'}</button><button data-a="mute">${mute?'🔇':'🔊'}</button><button data-a="menu">✖</button></div><div id="relics"><button class="rel own" data-a="mech">★ ${H().rel}</button>${S.relics.map(r=>`<button class="rel" data-a="info" data-v="${r}">${RELICS[r][0]}</button>`).join('')}</div>`;
+const topbar=()=>`<div id="top"><b style="color:#ffd86a">${H().n} · ${H().style}${lv()?' ⚡'+lv():''}</b><span style="color:#ff7a6a">❤️ ${Math.max(0,screen=='combat'?B.hp:S.hp)}/${S.max}</span><span>🪙 ${S.gold}</span><span>${ACTS[S.act].n}</span><span style="margin-left:auto"></span>${[0,1,2].map(i=>S.potions[i]===undefined?'<span class="slot"></span>':`<button class="slot" data-a="pot" data-v="${i}">${POTIONS[S.potions[i]].i}</button>`).join('')}<button data-a="aff" data-v="${S.h}">✦</button><button data-a="deck">🂠 ${S.deck.length}</button><button data-a="fast">${S.fast?'⏩':'▶️'}</button><button data-a="mute">${mute?'🔇':'🔊'}</button><button data-a="menu">✖</button></div><div id="relics"><button class="rel own" data-a="mech">★ ${H().rel}</button>${S.relics.map(r=>`<button class="rel" data-a="info" data-v="${r}">${RELICS[r][0]}</button>`).join('')}</div>`;
 let scrollY=0;
 function render(){const old=ui.querySelector('.grid');if(old)scrollY=old.scrollTop;let h='';
- if(screen=='menu')h=`<div class="scr" style="justify-content:flex-start;padding-top:36px"><h1>40 PUNHOS</h1><div>Quarenta e dois estilos de luta. Um só campeão.</div>${saved?'<button class="btn" data-a="cont">Continuar run</button>':''}<button class="btn" data-a="codex" data-v="a">✦ Afinidades e itens</button><button class="btn" data-a="pick" data-v="0">Nova run</button>${best.curse?`<button class="btn" data-a="pick" data-v="${best.curse}">Nova run · Maldição ${best.curse}</button>`:''}<div>Campeões: ${Object.keys(best.champ).length}/${HEROES.length} · Vitórias: ${best.wins}</div></div>`;
- else if(screen=='pick')h=`<div class="scr" style="background:#0a0712d8;justify-content:flex-start;padding-top:12px"><h2>Escolha entre os ${HEROES.length} lutadores</h2><div class="grid">${[...HEROES.slice(40),...HEROES.slice(0,40)].map(o=>`<button class="hero" data-a="look" data-v="${o.id}"><img src="${sprite(o,0).toDataURL()}" alt=""><b>${o.n}${best.champ[o.id]?' 🏆':''}</b><small>${o.style}</small></button>`).join('')}</div><button class="btn" data-a="menu">Voltar</button></div>`;
- else if(screen=='end')h=`<div class="scr"><h1>${B.won?'CAMPEÃO!':'NOCAUTE'}</h1><button class="btn" data-a="menu">Menu</button></div>`;
+ if(screen=='menu')h=`<div class="scr" style="justify-content:flex-start;padding-top:36px"><h1>40 PUNHOS</h1><div>Quarenta e dois estilos de luta. Um só campeão.</div>${saved?'<button class="btn" data-a="cont">Continuar run</button>':''}<button class="btn" data-a="codex" data-v="a">✦ Afinidades e itens</button><button class="btn" data-a="pick">Nova run</button><div>Campeões: ${Object.keys(best.champ).length}/${HEROES.length} · Vitórias: ${best.wins}</div></div>`;
+ else if(screen=='pick')h=`<div class="scr" style="background:#0a0712d8;justify-content:flex-start;padding-top:12px"><h2>Escolha entre os ${HEROES.length} lutadores</h2><div class="grid">${[...HEROES.slice(40),...HEROES.slice(0,40)].map(o=>`<button class="hero" data-a="look" data-v="${o.id}"><img src="${sprite(o,0).toDataURL()}" alt=""><b>${o.n}${best.champ[o.id]?' 🏆':''}${liberado(o.id)?' ⚡'+liberado(o.id):''}</b><small>${o.style}</small></button>`).join('')}</div><button class="btn" data-a="menu">Voltar</button></div>`;
+ else if(screen=='end')h=`<div class="scr"><h1>${B.won?'CAMPEÃO!':'NOCAUTE'}</h1>${B.won&&B.novo?`<div>⚡ Desafio ${B.novo} liberado para ${HEROES[B.h].n}!</div>`:''}<button class="btn" data-a="menu">Menu</button></div>`;
  else if(screen=='combat'){const n=B.hand.length,step=Math.min(108,(W-270)/Math.max(1,n)),x0=(W-(step*(n-1)+112))/2,m=M[H().mk];
   h=topbar()+heroHud();
   B.foes.forEach((f,i)=>{if(f.hp<=0)return;const x=foeX(i),top=128-Math.min(112,96*f.big);h+=`<button class="foe ${sel!==null?'target':''}" data-a="foe" data-v="${i}" style="left:${x*3-90}px;top:100px;height:300px"></button><div class="intent" style="left:${x*3-90}px;top:${Math.max(88,top*3+4)}px">${intent(f)}</div>`+bar(x,128,f.hp,f.max,f.blk)+`<div class="st" style="left:${x*3-90}px;top:402px">${f.n}<br>${stat(f)}</div>`});
@@ -130,14 +134,16 @@ function render(){const old=ui.querySelector('.grid');if(old)scrollY=old.scrollT
   if(screen=='map'){const X=f=>W*.08+f*(W*.82/7),Y=(f,i)=>f==7?190:60+i*130;let l='',n='';S.map.forEach((row,f)=>row.forEach((nd,i)=>{nd.to.forEach(j=>l+=`<line x1="${X(f)}" y1="${Y(f,i)}" x2="${X(f+1)}" y2="${Y(f+1,j)}" stroke="#d8b56a" stroke-width="4" stroke-dasharray="4 6" opacity=".55"/>`);const ok=f==S.floor&&(f==0||S.map[f-1][S.pos].to.includes(i));n+=`<button class="node ${ok?'ok':''} ${nd.done?'was':''}" style="left:${X(f)-23}px;top:${Y(f,i)-23}px" ${ok?`data-a="node" data-v="${i}"`:''}>${{fight:'⚔️',elite:'👹',boss:'👑',shop:'🛒',rest:'🔥',event:'❓',chest:'🎁'}[nd.t]}</button>`}));
    h+=`<svg width="${W}" height="420" style="position:absolute;top:0;left:0">${l}</svg>${n}<div style="position:absolute;bottom:12px">⚔️ luta · 👹 campeão · ❓ evento · 🛒 loja · 🔥 descanso · 🎁 tesouro · 👑 chefe</div>`}
   if(screen=='reward')h+=`<h2>Vitória!${p.relic?' Ganhou: '+RELICS[p.relic][1]:''}</h2>${p.pot!=null?`<div>Achou: ${POTIONS[p.pot].i} ${POTIONS[p.pot].n}</div>`:''}<div class="row">${p.cards.map(k=>cardHTML({k,u:0},`data-a="take" data-v="${k}"`)).join('')}</div><button class="btn" data-a="take" data-v="">Pular carta</button>`;
-  if(screen=='shop')h+=`<h2>Mercador da Arena · 🪙 ${S.gold}</h2><div class="cards shop">${p.cards.map((k,i)=>k==null?'':`<div>${cardHTML({k,u:0},`data-a="buy" data-v="${i}"`)}<div>🪙 ${price(k)}</div></div>`).join('')}<div class="br">Relíquias</div>${p.relics.map((r,i)=>r?`<div>${relicBox(r,`data-a="buyr" data-v="${i}"`)}<div>🪙 150</div></div>`:'').join('')}<div class="br">Poções ${S.potions.length}/3</div>${p.pots.map((q,i)=>q==null?'':`<div>${potBox(q,`data-a="buyp" data-v="${i}"`)}<div>🪙 ${potPrice(POTIONS[q])}</div></div>`).join('')}</div><div class="row"><button class="btn" data-a="purge" ${p.purged||S.gold<75?'disabled':''}>Remover carta · 75</button><button class="btn" data-a="next">Sair</button></div>`;
-  if(screen=='rest')h+=`<h2>Descanso</h2><div class="row"><button class="btn" data-a="heal">Dormir (+${Math.round(S.max*.3)} vida)</button><button class="btn" data-a="forge">Treinar (aprimorar carta)</button></div>`;
+  if(screen=='shop')h+=`<h2>Mercador da Arena · 🪙 ${S.gold}</h2><div class="cards shop">${p.cards.map((k,i)=>k==null?'':`<div>${cardHTML({k,u:0},`data-a="buy" data-v="${i}"`)}<div>🪙 ${price(k)}</div></div>`).join('')}<div class="br">Relíquias</div>${p.relics.map((r,i)=>r?`<div>${relicBox(r,`data-a="buyr" data-v="${i}"`)}<div>🪙 ${caro(150)}</div></div>`:'').join('')}<div class="br">Poções ${S.potions.length}/3</div>${p.pots.map((q,i)=>q==null?'':`<div>${potBox(q,`data-a="buyp" data-v="${i}"`)}<div>🪙 ${caro(potPrice(POTIONS[q]))}</div></div>`).join('')}</div><div class="row"><button class="btn" data-a="purge" ${p.purged||S.gold<75?'disabled':''}>Remover carta · 75</button><button class="btn" data-a="next">Sair</button></div>`;
+  if(screen=='rest')h+=`<h2>Descanso</h2><div class="row"><button class="btn" data-a="heal">Dormir (+${Math.round(S.max*sono())} vida)</button><button class="btn" data-a="forge">Treinar (aprimorar carta)</button></div>`;
   if(screen=='event'){const e=EVENTS[p.e];h+=`<div class="panel" style="max-width:520px"><div style="font-size:44px">${e[0]}</div><h2>${e[1]}</h2><p>${e[2]}</p></div><div class="row">${e[3].map((o,i)=>`<button class="btn" data-a="ev" data-v="${i}">${o[0]}</button>`).join('')}</div>`}
   if(screen=='chest')h+=`<h2>Tesouro</h2><div style="font-size:64px">${p.relic?RELICS[p.relic][0]:'🪙'}</div><b>${p.relic?RELICS[p.relic][1]:''}</b><div>${p.relic?RELICS[p.relic][2]:''}</div><button class="btn" data-a="next">Pegar</button>`;
   h+='</div>'}
  if(view)h+=`<div class="scr" style="background:#07050cf2;z-index:30"><h2>${view.title}</h2>${view.body}<div class="row">${view.extra||''}<button class="btn" data-a="close">Fechar</button></div></div>`;
  ui.innerHTML=h;const gr=ui.querySelector('.grid');if(gr)gr.scrollTop=scrollY}
-const price=k=>[50,75,120][CARDS[k].r];
+const price=k=>caro([50,75,120][CARDS[k].r]);
+function seletor(h,n){const max=liberado(h);if(!max)return`<div class="panel" style="max-width:640px">🔒 Vença uma run completa (3 atos) com ${HEROES[h].n} para liberar os desafios. Por enquanto a run é neutra.</div>`;
+ return`<div class="panel" style="max-width:640px"><div class="row" style="align-items:center"><button class="btn" data-a="lv" data-v="-1" ${n<=0?'disabled':''}>−</button><b>${n?'⚡ Desafio '+n:'Run neutra'} <small>(liberado até ${max}/10)</small></b><button class="btn" data-a="lv" data-v="1" ${n>=max?'disabled':''}>+</button></div>${DESAFIOS.slice(0,n).map((d,i)=>`<div>${i+1}. ${d}</div>`).join('')}</div>`}
 const EVENTS=[['⛲','Fonte do Mestre','A água exige um preço.',[['Beber (−8 vida, relíquia)',()=>{if(S.hp>8){S.hp-=8;addRelic(relicOpts()[0])}}],['Ir embora',()=>{}]]],
 ['🍜','Barraca de Caldo','O cheiro é irresistível.',[['Comer (cura 22)',()=>{S.hp=Math.min(S.max,S.hp+22)}],['Treinar em jejum (+5 vida máx.)',()=>{S.max+=5;S.hp+=5}]]],
 ['🥋','Pergaminho Rasgado','Uma técnica do seu estilo.',[['Estudar (carta aprimorada)',()=>S.deck.push({k:cardOpts(1)[0],u:1})],['Vender (+45 ouro)',()=>gold(45)]]]];
@@ -153,9 +159,10 @@ function enter(i){S.pos=i;const t=S.map[S.floor][i].t;if(['fight','elite','boss'
 ui.addEventListener('click',ev=>{const el=ev.target.closest('[data-a]');if(!el){if(sel!==null){sel=null;render()}return}const a=el.dataset.a,v=el.dataset.v,p=S&&S.pend;
  if(a=='close'){view=null;return render()}
  if(a=='pile'){const d=v=='draw',l=d?[...B.draw].sort((x,y)=>CARDS[x.k].n.localeCompare(CARDS[y.k].n)):[...B.disc].reverse();view={title:`${d?'Pilha de compra':'Descarte'} (${l.length})`,body:(d?'<small>fora da ordem de compra</small>':'')+(l.length?`<div class="cards">${l.map(x=>cardHTML(x)).join('')}</div>`:'<p>Vazia.</p>')};return render()}
- if(a=='pick'){curse=+v;return go('pick')}
- if(a=='look'){const o=HEROES[v],m=M[o.mk];view={title:`${o.n} · ${o.style}`,body:`<div class="panel" style="max-width:640px">★ <b>${o.rel}</b> — ${m[0]}: ${m[1]}</div><div class="cards">${o.cards.map(c=>cardHTML({k:c.k,u:0})).join('')}</div>`,extra:`<button class="btn" data-a="hero" data-v="${v}">Lutar com ${o.n}</button>`};return render()}
- if(a=='hero'){view=null;return newRun(+v)}
+ if(a=='pick'){curse=0;return go('pick')}
+ if(a=='look'){const o=HEROES[v],m=M[o.mk];const base=`<div class="panel" style="max-width:640px">★ <b>${o.rel}</b> — ${m[0]}: ${m[1]}</div>`,cartas=`<div class="cards">${o.cards.map(c=>cardHTML({k:c.k,u:0})).join('')}</div>`,n=Math.min(liberado(o.id),(best.pick||{})[o.id]||0);view={h:o.id,lv:n,base,cartas,title:`${o.n} · ${o.style}`,body:base+seletor(o.id,n)+cartas,extra:`<button class="btn" data-a="hero" data-v="${v}">Lutar com ${o.n}</button>`};return render()}
+ if(a=='hero'){curse=view&&view.h==+v?view.lv:0;best.pick=best.pick||{};best.pick[v]=curse;view=null;return newRun(+v)}
+ if(a=='lv'&&view){view.lv=Math.max(0,Math.min(liberado(view.h),view.lv+ +v));view.body=view.base+seletor(view.h,view.lv)+view.cartas;const s=ui.querySelector('.scr[style*="z-index:30"]'),top=s?s.scrollTop:0;render();const d=ui.querySelector('.scr[style*="z-index:30"]');if(d)d.scrollTop=top;return}
  if(a=='cont'){S=saved;saved=null;S.potions=S.potions||[];return go(S.pend?S.pend.type:'map')}
  if(a=='menu'){if(busy&&screen=='combat')return;if(S){saved=S;save();S=null}B=null;view=null;return go('menu')}
  if(a=='mute'){mute=!mute;return render()}if(a=='fast'){S.fast=!S.fast;return render()}
@@ -170,15 +177,15 @@ ui.addEventListener('click',ev=>{const el=ev.target.closest('[data-a]');if(!el){
  if(a=='take'){if(v)S.deck.push({k:+v,u:0});if(p.boss){S.act++;S.hp=Math.min(S.max,S.hp+Math.round(S.max*.6));return startAct()}return advance()}
  if(a=='next')return advance();
  if(a=='buy'){const k=p.cards[v],c=price(k);if(S.gold>=c){S.gold-=c;S.deck.push({k,u:0});p.cards[v]=null;save()}return render()}
- if(a=='buyr'){if(S.gold>=150&&p.relics[v]){S.gold-=150;addRelic(p.relics[v]);p.relics[v]=null;save()}return render()}
- if(a=='buyp'){const q=p.pots[v],c=potPrice(POTIONS[q]);if(S.gold>=c&&S.potions.length<3){S.gold-=c;S.potions.push(q);p.pots[v]=null;save()}return render()}
+ if(a=='buyr'){if(S.gold>=caro(150)&&p.relics[v]){S.gold-=caro(150);addRelic(p.relics[v]);p.relics[v]=null;save()}return render()}
+ if(a=='buyp'){const q=p.pots[v],c=caro(potPrice(POTIONS[q]));if(S.gold>=c&&S.potions.length<3){S.gold-=c;S.potions.push(q);p.pots[v]=null;save()}return render()}
  if(a=='pot'){const q=POTIONS[S.potions[v]],can=screen=='combat'&&!busy;view={title:q.n,body:`<p>${potText(q)}</p>${can?'':'<small>Só pode usar em combate, no seu turno.</small>'}`,extra:(can?`<button class="btn" data-a="drink" data-v="${v}">Usar</button>`:'')+`<button class="btn" data-a="toss" data-v="${v}">Jogar fora</button>`};return render()}
  if(a=='toss'){S.potions.splice(v,1);view=null;if(screen!='combat')save();return render()}
  if(a=='drink'){view=null;if(busy||screen!='combat')return render();return drink(+v)}
  if(a=='aff'){const h=+v,m=M[HEROES[h].mk];view={title:`✦ ${AFF[h][1]} ${AFF[h][0]}`,body:`<p>Afinidade de ${HEROES[h].n} · combina com ${m[0]}</p><div class="cards">${affCards(h).map(c=>cardHTML({k:c.k,u:0})).join('')}</div>`};return render()}
  if(a=='codex'){view={title:{a:'Afinidades',r:'Relíquias',p:'Poções'}[v],body:`<div class="row"><button class="btn" data-a="codex" data-v="a">Afinidades</button><button class="btn" data-a="codex" data-v="r">Relíquias</button><button class="btn" data-a="codex" data-v="p">Poções</button></div><div class="cards shop">${v=='a'?AFF.map((f,i)=>`<button class="panel item" data-a="aff" data-v="${i}"><div style="font-size:30px">${f[1]}</div><b>${f[0]}</b><div>${HEROES[i].n}</div></button>`).join(''):v=='r'?Object.keys(RELICS).map(r=>relicBox(r,'')).join(''):POTIONS.map((q,i)=>potBox(i,'')).join('')}</div>`};return render()}
  if(a=='purge')return deckView('Remover qual carta?','purge');
- if(a=='heal'){S.hp=Math.min(S.max,S.hp+Math.round(S.max*.3));return advance()}
+ if(a=='heal'){S.hp=Math.min(S.max,S.hp+Math.round(S.max*sono()));return advance()}
  if(a=='forge')return deckView('Aprimorar qual carta?','forge');
  if(a=='dk'&&view){if(view.mode=='forge'){S.deck[v].u=1;view=null;return advance()}S.deck.splice(v,1);S.gold-=75;p.purged=1;view=null;save();return render()}
  if(a=='ev'){EVENTS[p.e][3][v][1]();return advance()}});
