@@ -2,5 +2,5 @@ plugins { id 'com.android.application' }
 android {
     namespace 'br.punhos'
     compileSdk 34
-    defaultConfig { applicationId 'br.punhos'; minSdk 24; targetSdk 34; versionCode 13; versionName '2.2' }
+    defaultConfig { applicationId 'br.punhos'; minSdk 24; targetSdk 34; versionCode 14; versionName '2.3' }
 }

@@ -28,12 +28,15 @@ const baseRender=render,baseFrame=frame,baseNum=num,baseSay=say,baseEffect=effec
 num=(x,y,t,c)=>{if(CO&&CO.host)CO.ev.push(['n',x,y,t,c]);baseNum(x,y,t,c)};
 say=t=>{if(CO&&CO.host)CO.ev.push(['s',t]);baseSay(t)};
 effect=(card,f)=>{baseEffect(card,f);if(CO&&CO.host){const e=B.fx[B.fx.length-1];e.x0=slot(CO.cur).x+8;e.y0=slot(CO.cur).y-28;CO.ev.push(['f',card.k,e.i,e.x1,CO.cur,e.vr])}};
-function newPlayer(h){const hr=HEROES[h],b=h*8;return{h,curse:0,hp:hr.hp,max:hr.hp,gold:60,act:0,deck:startDeck(hr),relics:[],potions:[0],floor:0,pos:null,fast:false,used:0}}
-const info=i=>{const p=CO.P[i],pf=i===CO.cur?B:p.B,st=i===CO.cur?S:p.S;return{i,h:st.h,hp:Math.max(0,CO.fighting&&pf&&pf.hp!==undefined?pf.hp:st.hp),max:st.max,blk:CO.fighting&&pf&&pf.blk||0,ready:!!CO.ready[i],gone:!!CO.gone[i]}};
+const lim=v=>Math.max(0,Math.min(5,v|0));
+/* o que cada um mostra no grupo: maestria e roupa do próprio aparelho */
+const meu=h=>h==null?{h:null,sk:0,mest:0}:{h,sk:roupaDe(h),mest:nivelMestre(h)};
+function newPlayer(h,sk=0,mest=0){const hr=HEROES[h],b=h*8;return{h,mest:lim(mest),sk:Math.min(lim(sk),lim(mest)),curse:0,hp:hr.hp,max:hr.hp,gold:60,act:0,deck:startDeck(hr),relics:[],potions:[0],floor:0,pos:null,fast:false,used:0}}
+const info=i=>{const p=CO.P[i],pf=i===CO.cur?B:p.B,st=i===CO.cur?S:p.S;return{i,h:st.h,sk:st.sk|0,mest:st.mest|0,hp:Math.max(0,CO.fighting&&pf&&pf.hp!==undefined?pf.hp:st.hp),max:st.max,blk:CO.fighting&&pf&&pf.blk||0,ready:!!CO.ready[i],gone:!!CO.gone[i]}};
 const TIMING=['last','seen','tg','pose','poseT','hurtT','spin','spinT','dash','px'];
 const queueSync=()=>{if(CO&&CO.host&&!CO.syncT)CO.syncT=setTimeout(()=>{if(CO){CO.syncT=0;sync()}},120)};
 function sync(){if(!CO||!CO.host||!CO.net)return;
- if(!CO.P.length){CO.net.send({t:'lobby',list:CO.lobby.map(l=>({id:l.id,h:l.h}))});return}
+ if(!CO.P.length){CO.net.send({t:'lobby',list:CO.lobby.map(l=>({id:l.id,h:l.h,sk:l.sk|0,mest:l.mest|0}))});return}
  view0(()=>{const all=ids().map(info);CO.mates=all.filter(m=>m.i);const shared=B&&{type:B.type,turn:B.turn,foes:B.foes.map(({ht,at,...f})=>f)},ev=CO.ev.splice(0);
   for(const i of ids()){if(!i)continue;const q=CO.P[i],mine={};if(B)for(const k of PF)if(!TIMING.includes(k))mine[k]=q.B[k];
    CO.net.send({t:'state',to:CO.lobby[i].id,turnOf:CO.turnOf,screen,S:q.S,B:screen=='combat'&&B?{...shared,...mine}:null,mates:all.filter(m=>m.i!==i),offer:CO.offer[i]||null,done:!!CO.done[i],votes:CO.votes,stage:CO.stage,won:CO.won,ev})}})}
@@ -55,31 +58,35 @@ let lastDraw=0;
 frame=now=>{if(now-lastDraw<31)return requestAnimationFrame(frame);lastDraw=now;view0(()=>baseFrame(now))};
 /* ---------- formação do grupo: cada um no seu lugar ---------- */
 const slot=i=>[{x:24,y:130},{x:60,y:108},{x:96,y:130},{x:132,y:108}][i]||{x:24,y:130};
-function party(){const me=CO.host?0:CO.me,mine={i:me,h:S.h,hp:B.hp,max:S.max,blk:B.blk,me:true,ready:!!CO.ready[me]};return[mine,...(CO.mates||[])].sort((a,b)=>a.i-b.i)}
+function party(){const me=CO.host?0:CO.me,mine={i:me,h:S.h,sk:S.sk|0,mest:S.mest|0,hp:B.hp,max:S.max,blk:B.blk,me:true,ready:!!CO.ready[me]};return[mine,...(CO.mates||[])].sort((a,b)=>a.i-b.i)}
 const baseHero=drawHero,baseHud=heroHud,baseMove=startMove;
 startMove=(c,hits,tx)=>{if(!CO)return baseMove(c,hits,tx);CO.anim={i:CO.cur,k:c.k,hits,tx,t0:performance.now()};CO.ev.push(['m',c.k,hits,tx,CO.cur])};
 heroHud=()=>CO?'':baseHud();
 drawHero=(now,idle)=>{if(!CO)return baseHero(now,idle);
  for(const p of party().sort((a,b)=>slot(a.i).y-slot(b.i).y)){const at=slot(p.i),an=CO.anim&&CO.anim.i===p.i?CO.anim:null,turn=CO.turnOf===p.i,x=at.x+(turn?5:0);
-  if(an&&p.hp>0&&drawMover(HEROES[p.h],an,x,at.y,64,now,S.fast?2:1))continue;
+  if(an&&p.hp>0&&drawMover(vestir(HEROES[p.h],p.sk|0),an,x,at.y,64,now,S.fast?2:1))continue;
   let pose=(idle+p.i)%2;if(p.me&&now<B.hurtT)pose=5;
   g.fillStyle=turn?'#7ee08a99':'#0007';g.fillRect((x-14)|0,at.y,28,3);
-  g.globalAlpha=p.hp>0&&!p.gone?1:.3;g.drawImage(sprite(HEROES[p.h],pose),(x-32)|0,at.y-64,64,64);g.globalAlpha=1;
+  g.globalAlpha=p.hp>0&&!p.gone?1:.3;g.drawImage(sprite(vestir(HEROES[p.h],p.sk|0),pose),(x-32)|0,at.y-64,64,64);g.globalAlpha=1;
+  if(p.sk==5&&p.hp>0)for(let i=0;i<5;i++){const u=(now/1400+i/5)%1;g.fillStyle=i%2?'#ffd84a':'#fff';g.globalAlpha=1-u;g.fillRect((x-18+(i*23)%36)|0,(at.y-u*60)|0,2,2)}g.globalAlpha=1;
   if(turn){const b=(Math.sin(now/180)*2)|0;g.fillStyle='#ffd86a';for(let k=0;k<5;k++)g.fillRect((x-4+k)|0,at.y-68+b+k,9-k*2,1)}}};
 function partyHud(){const me=CO.host?0:CO.me,mine=CO.turnOf===me,who=party().find(p=>p.i===CO.turnOf);
  ui.querySelector('#relics')?.classList.add('low');
- ui.insertAdjacentHTML('beforeend',`<div class="team">${party().map(p=>`<div class="ally ${p.i===CO.turnOf?'turn':''} ${p.hp>0?'':'down'}"><img src="${pic(HEROES[p.h])}" alt=""><div><b>${p.me?'Você':HEROES[p.h].n}</b><div class="mini"><i style="width:${Math.max(0,p.hp/p.max*100)}%"></i><span>${Math.max(0,p.hp)}/${p.max}${p.blk?' 🛡'+p.blk:''}</span></div><small>${p.gone?'sem conexão':p.hp<=0?'caído':p.i===CO.turnOf?'jogando':p.ready?'já jogou':'na fila'}</small></div></div>`).join('')}</div>
+ ui.insertAdjacentHTML('beforeend',`<div class="team">${party().map(p=>`<div class="ally ${p.i===CO.turnOf?'turn':''} ${p.hp>0?'':'down'}"><img src="${pic(HEROES[p.h],p.sk)}" alt=""><div><b>${p.me?'Você':HEROES[p.h].n}</b> <span class="est" title="Maestria">★${p.mest|0}</span><div class="mini"><i style="width:${Math.max(0,p.hp/p.max*100)}%"></i><span>${Math.max(0,p.hp)}/${p.max}${p.blk?' 🛡'+p.blk:''}</span></div><small>${p.gone?'sem conexão':p.hp<=0?'caído':p.i===CO.turnOf?'jogando':p.ready?'já jogou':'na fila'}</small></div></div>`).join('')}</div>
  <div class="turnbar ${mine?'mine':''}">${mine?'SUA VEZ!':who?'Vez de '+HEROES[who.h].n:'Vez dos inimigos'}${B.r&&mine?' · '+M[HEROES[S.h].mk][0]+' '+B.r:''}${mine&&modo()?' · '+modo():''}</div>`);
  const end=ui.querySelector('#end');if(end){end.disabled=!mine||B.hp<=0;end.textContent=B.hp<=0?'Caído':mine?'Passar a vez':'Aguarde'}
  if(!mine)ui.querySelectorAll('#hand .card').forEach(c=>c.classList.add('no'))}
 const KEYS='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-const pics={},pic=o=>pics[o.id]||(pics[o.id]=sprite(o,0).toDataURL());
-function lobbyHTML(){const l=CO.host?CO.lobby:CO.list||[];return`<div class="row">${[0,1,2,3].map(i=>`<div class="panel" style="width:150px">${l[i]?(l[i].h!=null?HEROES[l[i].h].n:'escolhendo…'):'vaga livre'}${i==0?'<br><small>anfitrião</small>':''}</div>`).join('')}</div>`}
+const pic=(o,sk)=>foto(o.id,sk|0);
+function lobbyHTML(){const l=CO.host?CO.lobby:CO.list||[];return`<div class="row">${[0,1,2,3].map(i=>{const p=l[i];return`<div class="panel vaga">${p&&p.h!=null?`<img src="${foto(p.h,p.sk|0)}" alt=""><div><b>${HEROES[p.h].n}</b><br><span class="est">${estrelas(p.mest|0)}</span><br><small>Maestria ${p.mest|0}/5 · ${ROUPAS[p.sk|0]}</small></div>`:`<div>${p?'escolhendo…':'vaga livre'}</div>`}${i==0?'<small class="dono">anfitrião</small>':''}</div>`}).join('')}</div>`}
+/* troca de roupa na própria sala */
+function roupasSala(){const h=CO.pick;if(h==null)return'';const n=nivelMestre(h),sel=roupaDe(h);
+ return`<div class="roupas mini2">${ROUPAS.map((r,i)=>`<button class="roupa r${i} ${i==sel?'on':''} ${i>n?'trava':''}" ${i<=n?`data-a="coSk" data-v="${i}"`:''}><img src="${foto(h,i)}" alt=""><b>${i>n?'🔒 '+i:r}</b></button>`).join('')}</div>`}
 function coScreen(){const x=CO,me=x.host?0:x.me;let h='<div class="scr" style="background:#0a0712ee">';
  if(screen=='coMenu')h+=`<h2>Jogar em grupo</h2><div>Um cria a sala. Os outros entram com o código.</div><div class="row"><button class="btn" data-a="coHost">Criar sala</button><button class="btn" data-a="coType">Entrar numa sala</button></div>${x.msg?`<div>${x.msg}</div>`:''}`;
  else if(screen=='coCode')h+=`<h2>Digite o código</h2><div class="code">${(x.typed+'______').slice(0,6).split('').join(' ')}</div><div class="kb">${[...KEYS].map(k=>`<button data-a="coKey" data-v="${k}">${k}</button>`).join('')}<button data-a="coDel" style="grid-column:span 2">⌫</button></div><button class="btn" data-a="coJoin" ${x.typed.length<6?'disabled':''}>Entrar</button>`;
  else if(screen=='coHero'){const l=x.host?x.lobby:x.list||[],can=x.host&&l.length>1&&l.every(p=>p.h!=null);
-  h+=`<h2>Sala <span class="code">${x.code}</span></h2><div>${x.msg||''}</div>${lobbyHTML()}<div class="grid" style="max-height:200px">${HEROES.map(o=>`<button class="hero" data-a="coPick" data-v="${o.id}"><img src="${pic(o)}" alt=""><b>${o.n}</b><small>${o.style}</small></button>`).join('')}</div>${x.host?`<button class="btn" data-a="coStart" ${can?'':'disabled'}>Começar (${l.length}/4)</button>`:''}`}
+  h+=`<h2>Sala <span class="code">${x.code}</span></h2><div>${x.msg||''}</div>${lobbyHTML()}${roupasSala()}<div class="grid" style="max-height:${x.pick==null?220:128}px">${HEROES.map(o=>`<button class="hero" data-a="coPick" data-v="${o.id}"><img src="${pic(o,roupaDe(o.id))}" alt=""><b>${o.n}</b>${nivelMestre(o.id)?`<small style="color:#ffd86a">${estrelas(nivelMestre(o.id))}</small>`:''}<small>${o.style}</small></button>`).join('')}</div>${x.host?`<button class="btn" data-a="coStart" ${can?'':'disabled'}>Começar (${l.length}/4)</button>`:''}`}
  else if(screen=='coReward'){const o=x.offer[me],done=x.done[me];h+=`<h2>Vitória!</h2>`+(done||!o?'<div>Esperando o grupo…</div>':`${o.relic?`<div>Relíquia nova: ${RELICS[o.relic][0]} ${RELICS[o.relic][1]}</div>`:''}<div class="cards">${o.cards.map(k=>cardHTML({k,u:0},`data-a="coTake" data-v="${k}"`)).join('')}</div><button class="btn" data-a="coTake" data-v="-1">Pular carta</button>`)}
  else if(screen=='coEnd')h+=`<h1>${x.won?'GRUPO CAMPEÃO!':'NOCAUTE'}</h1>`;
  h+='<button class="btn" data-a="coExit">Sair</button></div>';if(h!==x.html||!ui.firstChild){x.html=h;ui.innerHTML=h}}
@@ -168,7 +175,7 @@ function begin(host,code){const id=CO.id;CO=newCo();Object.assign(CO,{id,host,co
  if(host)CO.lobby=[{id,h:null}];screen='coHero';render();
  CO.net=connect(code,host?'h':'g',onNet,up=>{if(!CO)return;CO.msg=up?(host?'Mande o código para o grupo e escolha seu lutador.':'Procurando a sala…'):'Reconectando…';if(up&&!host)hello();if(!CO.P.length&&!B)render()});
  CO.beat=setInterval(beat,2000)}
-const hello=()=>CO.net.send({t:'hello',id:CO.id,h:CO.pick});
+const hello=()=>CO.net.send({t:'hello',id:CO.id,...meu(CO.pick)});
 /* a cada 2 s todos repetem o que importa: nada se perde se uma mensagem falhar */
 function beat(){if(!CO||!CO.net)return;const now=Date.now();
  if(!CO.host){hello();if(now-CO.last>60000){CO.msg='O anfitrião não responde. Confira o código.';if(screen=='coHero')render()}return}
@@ -176,12 +183,12 @@ function beat(){if(!CO||!CO.net)return;const now=Date.now();
  else{const n=CO.lobby.length;CO.lobby=CO.lobby.filter((l,i)=>!i||now-l.seen<15000);if(n!=CO.lobby.length)render()}
  sync()}
 function coStart(){if(!CO.host||CO.P.length||CO.lobby.length<2||CO.lobby.some(l=>l.h==null))return;
- CO.P=CO.lobby.map(l=>({S:newPlayer(l.h),B:{}}));CO.seen=CO.lobby.map(()=>Date.now());CO.cur=0;S=CO.P[0].S;B=null;newAct(0)}
+ CO.P=CO.lobby.map(l=>({S:newPlayer(l.h,l.sk,l.mest),B:{}}));CO.seen=CO.lobby.map(()=>Date.now());CO.cur=0;S=CO.P[0].S;B=null;newAct(0)}
 function onNet(m){if(!CO)return;
  if(CO.host){
   const i=CO.lobby.findIndex(l=>l.id===m.id);
-  if(m.t=='hello'){const h=HEROES[m.h]?m.h:null;
-   if(!CO.P.length){if(i<0){if(CO.lobby.length>=4)return;CO.lobby.push({id:m.id,h,seen:Date.now()});render()}else{const l=CO.lobby[i];l.seen=Date.now();if(l.h!==h){l.h=h;render()}else CO.net.send({t:'lobby',list:CO.lobby.map(l=>({id:l.id,h:l.h}))})}}
+  if(m.t=='hello'){const h=HEROES[m.h]?m.h:null,mest=lim(m.mest),sk=Math.min(lim(m.sk),mest);
+   if(!CO.P.length){if(i<0){if(CO.lobby.length>=4)return;CO.lobby.push({id:m.id,h,sk,mest,seen:Date.now()});render()}else{const l=CO.lobby[i];l.seen=Date.now();if(l.h!==h||l.sk!==sk||l.mest!==mest){Object.assign(l,{h,sk,mest});render()}else CO.net.send({t:'lobby',list:CO.lobby.map(l=>({id:l.id,h:l.h,sk:l.sk|0,mest:l.mest|0}))})}}
    else if(i>0){CO.seen[i]=Date.now();if(CO.gone[i]){CO.gone[i]=false;sync()}}}
   if(i>0&&m.t=='bye'){if(CO.P.length){CO.gone[i]=true;act(0,{a:'check'})}else{CO.lobby.splice(i,1);render()}}
   if(i>0&&m.t=='act'&&CO.P.length&&m.m&&m.m.a!='check'){CO.seen[i]=Date.now();act(i,m.m)}
@@ -202,7 +209,8 @@ G.addEventListener('click',ev=>{if(dragged)return;const el=ev.target.closest('[d
  if(a=='coKey'){stop();if(CO.typed.length<6)CO.typed+=v;return render()}
  if(a=='coDel'){stop();CO.typed=CO.typed.slice(0,-1);return render()}
  if(a=='coJoin'){stop();return begin(false,CO.typed)}
- if(a=='coPick'){stop();if(CO.host){CO.lobby[0].h=+v;render()}else{CO.pick=+v;hello();CO.msg='Escolhido! Esperando o anfitrião.';render()}return}
+ if(a=='coPick'){stop();CO.pick=+v;if(CO.host){Object.assign(CO.lobby[0],meu(+v));render()}else{hello();CO.msg='Escolhido! Esperando o anfitrião.';render()}return}
+ if(a=='coSk'){stop();if(CO.pick==null)return;best.skin=best.skin||{};best.skin[CO.pick]=+v;save();if(CO.host)Object.assign(CO.lobby[0],meu(CO.pick));else hello();return render()}
  if(a=='coStart'){stop();return coStart()}
  if(a=='coTake'){stop();return send({a:'take',k:+v})}
  const room=(k,x)=>send({a:'do',k,v:x});
