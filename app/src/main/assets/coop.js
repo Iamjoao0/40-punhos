@@ -20,7 +20,7 @@ function connect(code,me,onMsg,onStatus){const other=me=='h'?'g':'h';let ws,ping
 /* nada vindo da rede pode conter marcação */
 const safe=o=>typeof o=='string'?!/[<>"]/.test(o):o&&typeof o=='object'?Object.values(o).every(safe):true;
 /* ---------- contexto de cada jogador (só no anfitrião) ---------- */
-const PF=['hp','blk','str','v','w','r','spent','dodge','last','draw','hand','disc','c','n','pose','poseT','hurtT','atkd','atkN','extra','seen','tg','spin','dash','px','spinT','en','peca','prom','coroa','usando'];
+const PF=['hp','blk','str','v','w','r','spent','dodge','last','draw','hand','disc','c','n','pose','poseT','hurtT','atkd','atkN','extra','seen','tg','spin','dash','px','spinT','en','peca','prom','coroa','usando','ant','enc','fruta','mel'];
 function use(i){if(!CO||!CO.host||i===CO.cur||!CO.P[i])return;const a=CO.P[CO.cur];a.S=S;if(B)for(const k of PF)a.B[k]=B[k];CO.cur=i;const b=CO.P[i];S=b.S;if(B)for(const k of PF)B[k]=b.B[k]}
 const ids=()=>CO.P.map((p,i)=>i);
 const view0=fn=>{if(!CO||!CO.host||!CO.P.length)return fn();const c=CO.cur;use(0);try{fn()}finally{use(c)}};
@@ -40,13 +40,13 @@ function sync(){if(!CO||!CO.host||!CO.net)return;
 /* ---------- tela ---------- */
 const ROOMS=['relic','map','shop','rest','event','chest'];
 render=()=>{if(CO&&drag&&dragged){clearTimeout(CO.later);CO.later=setTimeout(()=>{if(CO)render()},150);return}
- const tops=[...ui.querySelectorAll('.cards,.grid')].map(e=>e.scrollTop);
+ const tops=[...ui.querySelectorAll('.cards,.grid,.ficha')].map(e=>e.scrollTop);
  view0(()=>{if(CO&&CO.host&&CO.P.length)CO.mates=ids().slice(1).map(info);
   if(CO&&/^co[A-Z]/.test(screen))coScreen();else{if(CO)CO.html=null;baseRender();
    if(CO&&screen=='combat')partyHud();
    else if(CO&&ROOMS.includes(screen))roomExtra();
    if(screen=='menu'&&!window.claude){const s=ui.querySelector('.scr');if(s)s.insertAdjacentHTML('beforeend','<button class="btn" data-a="co">🤝 Jogar em grupo (até 4)</button>')}}});
- ui.querySelectorAll('.cards,.grid').forEach((e,i)=>{if(tops[i])e.scrollTop=tops[i]});queueSync()};
+ ui.querySelectorAll('.cards,.grid,.ficha').forEach((e,i)=>{if(tops[i])e.scrollTop=tops[i]});queueSync()};
 function roomExtra(){const me=CO.host?0:CO.me,who=i=>i===me?'Você':HEROES[i===0&&!CO.host?CO.mates.find(m=>m.i===0).h:CO.host?CO.P[i].S.h:CO.mates.find(m=>m.i===i).h].n;
  if(screen=='map'){const v=Object.entries(CO.votes||{}).map(([i,n])=>`${who(+i)} → caminho ${['de cima','do meio','de baixo'][n]}`);
   ui.insertAdjacentHTML('beforeend',`<div class="votes">Toque num ponto brilhante para votar. ${S.floor==7?'':v.join(' · ')}</div>`)}
@@ -112,7 +112,7 @@ function coFight(type){use(0);CO.fighting=true;const N=CO.P.length;
  S.bosses=CO.bosses;const list=[rival(type)];if(type=='fight'&&(CO.floor>2||CO.act>0)&&Math.random()<.4)list.push(rival(type));const add=ACTS[S.act].add,m=1.06*(list.length>1?.65:1)*N;
  B={type,turn:0,en:0,fx:[],foes:list.map(e=>({...e,pat:e.pat.map(t=>t.replace(/a(\d+)/,(q,v)=>'a'+(+v+(type=='boss'?0:add>>1)+(S.act?1:0)))),max:Math.round(e.hp*m),hp:Math.round(e.hp*m),blk:0,str:0,v:0,w:0,p:0,i:0,phase:1,ht:0,at:0}))};
  screen='combat';view=null;CO.ready=[];CO.over=false;CO.turnOf=0;CO.anim=null;
- for(const i of ids()){use(i);Object.assign(B,{hp:S.hp,blk:has('pedra')?10:0,str:has('dente')?1:0,v:0,w:0,r:0,spent:0,dodge:0,last:null,draw:shuf(S.deck.map(x=>({...x}))),hand:[],disc:[],c:{},n:0,pose:0,poseT:0,hurtT:0,atkd:false,atkN:0,extra:0,seen:new Set(),tg:null,spin:false,dash:0,px:undefined,spinT:0,peca:null,prom:0,coroa:false,usando:false});
+ for(const i of ids()){use(i);Object.assign(B,{hp:S.hp,blk:has('pedra')?10:0,str:has('dente')?1:0,v:0,w:0,r:0,spent:0,dodge:0,last:null,draw:shuf(S.deck.map(x=>({...x}))),hand:[],disc:[],c:{},n:0,pose:0,poseT:0,hurtT:0,atkd:false,atkN:0,extra:0,seen:new Set(),tg:null,spin:false,dash:0,px:undefined,spinT:0,peca:null,prom:0,coroa:false,usando:false,ant:undefined,enc:false,fruta:0,mel:false});
   if(has('sal'))B.foes.forEach(f=>f.v=2);if(has('figa'))B.foes.forEach(f=>f.w=2);hook('start');fire('start')}
  startTurn()}
 startTurn=()=>{if(!CO)return baseStart();B.turn++;CO.ready=[];

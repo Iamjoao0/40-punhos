@@ -9,16 +9,16 @@ const PAT=[['a7','a5 b5','s1','a9'],['a5x2','b8','a8','v1'],['w1','a9','a4x2 b4'
 const ACTS=[{n:'Ato 1 · Dojo ao Entardecer',hp:30,add:0,boss:['Mestre Tronco','#5a3a24','#e0b060',120,['a10','b12 s2','a5x3','a14']]},
 {n:'Ato 2 · Telhados de Neon',hp:52,add:4,boss:['Rainha da Gaiola','#2a1850','#40e0ff',200,['a14','w2 b14','a7x3','s3']]},
 {n:'Ato 3 · Arena do Vulcão',hp:76,add:8,boss:['O Invicto','#1a0a0c','#ff3a2a',300,['a18','b18 s2','a8x3','v2 a12','a24']]}];
-let S=null,B=null,sel=null,busy=false,screen='menu',view=null,saved=null,best={wins:0,champ:{},ch:{},pick:{}},curse=0;
+let S=null,B=null,sel=null,busy=false,screen='menu',view=null,saved=null,best={wins:0,champ:{},ch:{},pick:{},w:{},skin:{}},curse=0;
 /* desafios: cumulativos, liberados por lutador vencendo os 3 atos */
 const DESAFIOS=['Inimigos com +8% de vida','Inimigos causam +1 de dano','Você tem -8 de vida máxima','Campeões começam com +2 de Força','Mercado 25% mais caro','Descanso cura 20% em vez de 30%','Chefes com +15% de vida','Inimigos começam com 8 de bloqueio','Cura depois da luta cai de 8 para 4','Inimigos com +1 de Força e +10% de vida'];
 const lv=()=>(S&&S.lv)||0,liberado=h=>best.champ[h]?Math.max(1,(best.ch||{})[h]||0):0,caro=v=>lv()>=5?Math.round(v*1.25):v,sono=()=>lv()>=6?.2:.3;
 const KEY='punhos-v1';const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({S:S||saved,best}))}catch(e){}};
 try{const j=JSON.parse(localStorage.getItem(KEY));if(j){saved=j.S;best=j.best||best}}catch(e){}
-const has=r=>S.relics.includes(r),H=()=>HEROES[S.h],mech=()=>M[H().mk][2];
+const has=r=>S.relics.includes(r),H=()=>vestir(HEROES[S.h],S.sk|0),mech=()=>M[H().mk][2];
 const cardOf=x=>CARDS[x.k];
 const fire=(ev,...a)=>{for(const r of S.relics)RELICS[r][3]?.[ev]?.(...a)};
-function newRun(h){const hr=HEROES[h],b=h*8;saved=null;const n=Math.min(curse,liberado(h)),hp=hr.hp-(n>=3?8:0);curse=0;S={h,lv:n,hp,max:hp,gold:60,act:0,deck:startDeck(hr),relics:[],potions:[],floor:0,pos:null,fast:false,used:0,bosses:rollBosses()};startAct()}
+function newRun(h){const hr=HEROES[h],b=h*8;saved=null;const n=Math.min(curse,liberado(h)),hp=hr.hp-(n>=3?8:0);curse=0;S={h,lv:n,sk:roupaDe(h),mest:nivelMestre(h),hp,max:hp,gold:60,act:0,deck:startDeck(hr),relics:[],potions:[],floor:0,pos:null,fast:false,used:0,bosses:rollBosses()};startAct()}
 function startAct(){S.map=genMap();S.floor=0;S.pos=null;S.pend={type:'relic'};go('relic')}
 function genMap(){const m=[];for(let f=0;f<8;f++){if(f==7){m.push([{t:'boss',to:[]}]);continue}m.push([0,1,2].map(i=>({t:f==0?'fight':f==6?'rest':f==3&&i==1?'chest':pick(['fight','fight','fight','event','event','shop','rest',...(f>2?['elite','elite']:[])]),to:[]})))}
  for(let f=0;f<6;f++)m[f].forEach((n,i)=>{n.to=[i];const j=i+(Math.random()<.5?-1:1);if(j>=0&&j<3&&Math.random()<.65)n.to.push(j)});m[6].forEach(n=>n.to=[0]);return m}
@@ -27,7 +27,8 @@ function addRelic(r){if(!r)return;S.relics.push(r);if(r=='coracao'){S.max+=15;S.
 const relicOpts=()=>{const free=Object.keys(RELICS).filter(r=>!S.relics.includes(r)&&(RELICS[r][4]===undefined||RELICS[r][4]===S.h)),out=shuf(free).slice(0,3),mine='x'+S.h;if(free.includes(mine)&&!out.includes(mine)&&Math.random()<.2)out[0]=mine;return out};
 const weigh=l=>shuf(l.flatMap(c=>Array([4,3,2][c.r]).fill(c.k))).filter((v,i,a)=>a.indexOf(v)==i);
 /* cartas do lutador (menos as básicas) e, à parte, as neutras */
-const ownOpts=n=>{const b=basics(H());return weigh([...H().cards.filter(c=>!b.includes(c)),...affCards(S.h)]).slice(0,n)},neutralOpts=n=>weigh(NEUTRAL).slice(0,n);
+const ownOpts=n=>{const b=basics(H());const m=HEROES[S.h].mestre.filter(c=>c.mestre<=(S.mest||0)),out=weigh([...H().cards.filter(c=>!b.includes(c)),...affCards(S.h),...m]).slice(0,n);
+ /* maestria: chance extra de uma carta ★ aparecer */if(m.length&&Math.random()<.3){const k=pick(m).k;if(!out.includes(k))out[out.length-1]=k}return out},neutralOpts=n=>weigh(NEUTRAL).slice(0,n);
 const cardOpts=(n=3)=>{const own=ownOpts(n),neu=neutralOpts(n);return Array.from({length:n},()=>Math.random()<.3?neu.pop():own.pop())};
 const gold=n=>S.gold+=Math.round(n*(has('moeda')?1.5:1));
 const up=(k,v,u)=>!u?v:k=='a'||k=='b'?Math.ceil(v*1.25):k=='x'||k=='e'?v:v+1;
@@ -92,13 +93,14 @@ async function endTurn(){if(busy)return;busy=true;sel=null;hook('end');fire('end
  if(!alive().length)return win();if(B.w)B.w--;if(B.v)B.v--;playerCurse();startTurn()}
 async function win(){busy=true;render();await sleep(700);fire('win');S.hp=Math.min(S.max,B.hp+(lv()>=9?4:8)+(has('raiz')?8:0));const t=B.type;gold(t=='boss'?90:t=='elite'?50:18+rnd(12));snd(523,.4,'triangle',.08,2);
  const relic=t=='elite'?relicOpts()[0]:null;addRelic(relic);let pot=null;if(Math.random()<.4&&S.potions.length<3){pot=rnd(POTIONS.length);S.potions.push(pot)}busy=false;
- if(t=='boss'&&S.act==2){const h=S.h,antes=liberado(h);best.wins++;best.champ[h]=1;best.ch=best.ch||{};best.ch[h]=Math.max(antes,Math.min(10,lv()+1));const novo=best.ch[h]>antes?best.ch[h]:0;S=null;saved=null;B={won:1,h,novo};return go('end')}
+ if(t=='boss'&&S.act==2){const h=S.h,antes=liberado(h),mn=nivelMestre(h);best.w=best.w||{};best.w[h]=mn+1;best.wins++;best.champ[h]=1;best.ch=best.ch||{};best.ch[h]=Math.max(antes,Math.min(10,lv()+1));const novo=best.ch[h]>antes?best.ch[h]:0;S=null;saved=null;B={won:1,h,novo,mest:mn<5?mn+1:0};return go('end')}
  S.pend={type:'reward',cards:cardOpts(),pot,relic,boss:t=='boss'};go('reward')}
 function lose(){S=null;saved=null;B={won:0};busy=false;go('end')}
 /* ---------- desenho ---------- */
 function startMove(c,hits,tx){B.move={k:c.k,hits,tx,t0:performance.now()}}
 const modo=()=>B&&B.peca&&H().mk=='xadrez'?`Modo ${PECAS[B.peca][0]}${B.coroa?' · PROMOVIDO':B.prom?' · Peão '+B.prom+'/3':''}`:'';
-function drawHero(now,idle){if(B.peca&&H().mk=='xadrez')drawPeca(g,B.peca,HX+24,44+Math.sin(now/300)*2,2);if(B.move&&drawMover(H(),B.move,HX,128,96,now,S.fast?2:1))return;const shadow=(x,y,r)=>{g.fillStyle='#0007';g.fillRect(x-r,y,r*2,3);g.fillRect(x-r+3,y-1,r*2-6,5)},hp=now<B.poseT?B.pose:now<B.hurtT?5:idle,dx=hp==3||hp==4?18:hp==5?-4:0;
+function drawHero(now,idle){if(B.peca&&H().mk=='xadrez')drawPeca(g,B.peca,HX+24,44+Math.sin(now/300)*2,2);if(B.move&&drawMover(H(),B.move,HX,128,96,now,S.fast?2:1))return;if(S.sk==5){for(let i=0;i<12;i++){const u=(now/1400+i/12)%1;g.fillStyle=i%3?'#ffd84a':'#ffffff';g.globalAlpha=1-u;g.fillRect((HX-30+((i*37)%60))|0,(124-u*96)|0,2,2)}g.globalAlpha=1}
+ const shadow=(x,y,r)=>{g.fillStyle='#0007';g.fillRect(x-r,y,r*2,3);g.fillRect(x-r+3,y-1,r*2-6,5)},hp=now<B.poseT?B.pose:now<B.hurtT?5:idle,dx=hp==3||hp==4?18:hp==5?-4:0;
   const goal=B.dash||HX;B.px=B.px===undefined?HX:B.px+(goal-B.px)*.3;const spin=B.spinT&&now-B.spinT<320?(now-B.spinT)/320:0,air=spin?Math.sin(spin*3.14)*14:0;
   shadow(B.px|0,124,18);g.save();g.translate((B.px+dx*.3)|0,80-air);if(spin)g.rotate(spin*6.283);g.drawImage(sprite(H(),hp),-48,-48,96,96);g.restore();
 }
@@ -123,9 +125,9 @@ const intent=f=>f.pat[f.i%f.pat.length].split(' ').map(m=>{const k=m[0],[v,n]=m.
 const topbar=()=>`<div id="top"><b style="color:#ffd86a">${H().n} · ${H().style}${lv()?' ⚡'+lv():''}</b><span style="color:#ff7a6a">❤️ ${Math.max(0,screen=='combat'?B.hp:S.hp)}/${S.max}</span><span>🪙 ${S.gold}</span><span>${ACTS[S.act].n}</span><span style="margin-left:auto"></span>${[0,1,2].map(i=>S.potions[i]===undefined?'<span class="slot"></span>':`<button class="slot" data-a="pot" data-v="${i}">${POTIONS[S.potions[i]].i}</button>`).join('')}<button data-a="aff" data-v="${S.h}">✦</button><button data-a="deck">🂠 ${S.deck.length}</button><button data-a="fast">${S.fast?'⏩':'▶️'}</button><button data-a="mute">${mute?'🔇':'🔊'}</button><button data-a="menu">✖</button></div><div id="relics"><button class="rel own" data-a="mech">★ ${H().rel}</button>${S.relics.map(r=>`<button class="rel" data-a="info" data-v="${r}">${RELICS[r][0]}</button>`).join('')}</div>`;
 let scrollY=0;
 function render(){const old=ui.querySelector('.grid');if(old)scrollY=old.scrollTop;let h='';
- if(screen=='menu')h=`<div class="scr" style="justify-content:flex-start;padding-top:36px"><h1>40 PUNHOS</h1><div>Quarenta e três estilos de luta. Um só campeão.</div>${saved?'<button class="btn" data-a="cont">Continuar run</button>':''}<button class="btn" data-a="codex" data-v="a">✦ Afinidades e itens</button><button class="btn" data-a="pick">Nova run</button><div>Campeões: ${Object.keys(best.champ).length}/${HEROES.length} · Vitórias: ${best.wins}</div></div>`;
- else if(screen=='pick')h=`<div class="scr" style="background:#0a0712d8;justify-content:flex-start;padding-top:12px"><h2>Escolha entre os ${HEROES.length} lutadores</h2><div class="grid">${[...HEROES.slice(40),...HEROES.slice(0,40)].map(o=>`<button class="hero" data-a="look" data-v="${o.id}"><img src="${sprite(o,0).toDataURL()}" alt=""><b>${o.n}${best.champ[o.id]?' 🏆':''}${liberado(o.id)?' ⚡'+liberado(o.id):''}</b><small>${o.style}</small></button>`).join('')}</div><button class="btn" data-a="menu">Voltar</button></div>`;
- else if(screen=='end')h=`<div class="scr"><h1>${B.won?'CAMPEÃO!':'NOCAUTE'}</h1>${B.won&&B.novo?`<div>⚡ Desafio ${B.novo} liberado para ${HEROES[B.h].n}!</div>`:''}<button class="btn" data-a="menu">Menu</button></div>`;
+ if(screen=='menu')h=`<div class="scr" style="justify-content:flex-start;padding-top:36px"><h1>40 PUNHOS</h1><div>${HEROES.length} estilos de luta. Um só campeão.</div>${saved?'<button class="btn" data-a="cont">Continuar run</button>':''}<button class="btn" data-a="codex" data-v="a">✦ Afinidades e itens</button><button class="btn" data-a="pick">Nova run</button><div>Campeões: ${Object.keys(best.champ).length}/${HEROES.length} · Vitórias: ${best.wins}</div></div>`;
+ else if(screen=='pick')h=`<div class="scr" style="background:#0a0712d8;justify-content:flex-start;padding-top:12px"><h2>Escolha entre os ${HEROES.length} lutadores</h2><div class="grid">${[...HEROES.slice(40),...HEROES.slice(0,40)].map(o=>`<button class="hero" data-a="look" data-v="${o.id}"><img src="${foto(o.id,roupaDe(o.id))}" alt=""><b>${o.n}${best.champ[o.id]?' 🏆':''}${liberado(o.id)?' ⚡'+liberado(o.id):''}</b>${nivelMestre(o.id)?`<small style="color:#ffd86a">${estrelas(nivelMestre(o.id))}</small>`:''}<small>${o.style}</small></button>`).join('')}</div><button class="btn" data-a="menu">Voltar</button></div>`;
+ else if(screen=='end')h=`<div class="scr"><h1>${B.won?'CAMPEÃO!':'NOCAUTE'}</h1>${B.won&&B.novo?`<div>⚡ Desafio ${B.novo} liberado para ${HEROES[B.h].n}!</div>`:''}${B.won&&B.mest?`<div class="titulo">MAESTRIA ${B.mest}/5 <span>${estrelas(B.mest)}</span></div><div class="row"><img style="width:140px;height:140px;image-rendering:pixelated" src="${foto(B.h,B.mest)}" alt="">${cardHTML({k:HEROES[B.h].mestre[B.mest-1].k,u:0})}</div><div>Nova roupa: ${ROUPAS[B.mest]} · Nova carta: ${HEROES[B.h].mestre[B.mest-1].n}</div>`:''}<button class="btn" data-a="menu">Menu</button></div>`;
  else if(screen=='combat'){const n=B.hand.length,step=Math.min(108,(W-270)/Math.max(1,n)),x0=(W-(step*(n-1)+112))/2,m=M[H().mk];
   h=topbar()+heroHud();
   B.foes.forEach((f,i)=>{if(f.hp<=0)return;const x=foeX(i),top=128-Math.min(112,96*f.big);h+=`<button class="foe ${sel!==null?'target':''}" data-a="foe" data-v="${i}" style="left:${x*3-90}px;top:100px;height:300px"></button><div class="intent" style="left:${x*3-90}px;top:${Math.max(88,top*3+4)}px">${intent(f)}</div>`+bar(x,128,f.hp,f.max,f.blk)+`<div class="st" style="left:${x*3-90}px;top:402px">${f.n}<br>${stat(f)}</div>`});
@@ -143,6 +145,7 @@ function render(){const old=ui.querySelector('.grid');if(old)scrollY=old.scrollT
  if(view)h+=`<div class="scr" style="background:#07050cf2;z-index:30"><h2>${view.title}</h2>${view.body}<div class="row">${view.extra||''}<button class="btn" data-a="close">Fechar</button></div></div>`;
  ui.innerHTML=h;const gr=ui.querySelector('.grid');if(gr)gr.scrollTop=scrollY}
 const price=k=>caro([50,75,120][CARDS[k].r]);
+function corpo(h,n){const o=HEROES[h],m=M[o.mk];return`<div class="ficha"><div class="panel" style="max-width:640px">★ <b>${o.rel}</b> — ${m[0]}: ${m[1]}</div>`+painelMestre(h)+seletor(h,n)+`<div class="cards">${o.cards.map(c=>cardHTML({k:c.k,u:0})).join('')}</div>`+cartasMestre(h)+'</div>'}
 function seletor(h,n){const max=liberado(h);if(!max)return`<div class="panel" style="max-width:640px">🔒 Vença uma run completa (3 atos) com ${HEROES[h].n} para liberar os desafios. Por enquanto a run é neutra.</div>`;
  return`<div class="panel" style="max-width:640px"><div class="row" style="align-items:center"><button class="btn" data-a="lv" data-v="-1" ${n<=0?'disabled':''}>−</button><b>${n?'⚡ Desafio '+n:'Run neutra'} <small>(liberado até ${max}/10)</small></b><button class="btn" data-a="lv" data-v="1" ${n>=max?'disabled':''}>+</button></div>${DESAFIOS.slice(0,n).map((d,i)=>`<div>${i+1}. ${d}</div>`).join('')}</div>`}
 const EVENTS=[['⛲','Fonte do Mestre','A água exige um preço.',[['Beber (−8 vida, relíquia)',()=>{if(S.hp>8){S.hp-=8;addRelic(relicOpts()[0])}}],['Ir embora',()=>{}]]],
@@ -161,9 +164,10 @@ ui.addEventListener('click',ev=>{const el=ev.target.closest('[data-a]');if(!el){
  if(a=='close'){view=null;return render()}
  if(a=='pile'){const d=v=='draw',l=d?[...B.draw].sort((x,y)=>CARDS[x.k].n.localeCompare(CARDS[y.k].n)):[...B.disc].reverse();view={title:`${d?'Pilha de compra':'Descarte'} (${l.length})`,body:(d?'<small>fora da ordem de compra</small>':'')+(l.length?`<div class="cards">${l.map(x=>cardHTML(x)).join('')}</div>`:'<p>Vazia.</p>')};return render()}
  if(a=='pick'){curse=0;return go('pick')}
- if(a=='look'){const o=HEROES[v],m=M[o.mk];const base=`<div class="panel" style="max-width:640px">★ <b>${o.rel}</b> — ${m[0]}: ${m[1]}</div>`,cartas=`<div class="cards">${o.cards.map(c=>cardHTML({k:c.k,u:0})).join('')}</div>`,n=Math.min(liberado(o.id),(best.pick||{})[o.id]||0);view={h:o.id,lv:n,base,cartas,title:`${o.n} · ${o.style}`,body:base+seletor(o.id,n)+cartas,extra:`<button class="btn" data-a="hero" data-v="${v}">Lutar com ${o.n}</button>`};return render()}
+ if(a=='look'){const o=HEROES[v],m=M[o.mk];const n=Math.min(liberado(o.id),(best.pick||{})[o.id]||0);view={h:o.id,lv:n,title:`${o.n} · ${o.style}`,body:corpo(o.id,n),extra:`<button class="btn" data-a="hero" data-v="${v}">Lutar com ${o.n}</button>`};return render()}
  if(a=='hero'){curse=view&&view.h==+v?view.lv:0;best.pick=best.pick||{};best.pick[v]=curse;view=null;return newRun(+v)}
- if(a=='lv'&&view){view.lv=Math.max(0,Math.min(liberado(view.h),view.lv+ +v));view.body=view.base+seletor(view.h,view.lv)+view.cartas;const s=ui.querySelector('.scr[style*="z-index:30"]'),top=s?s.scrollTop:0;render();const d=ui.querySelector('.scr[style*="z-index:30"]');if(d)d.scrollTop=top;return}
+ if(a=='sk'&&view){best.skin=best.skin||{};best.skin[view.h]=+v;save();view.body=corpo(view.h,view.lv);const s=ui.querySelector('.ficha'),top=s?s.scrollTop:0;render();const d=ui.querySelector('.ficha');if(d)d.scrollTop=top;return}
+ if(a=='lv'&&view){view.lv=Math.max(0,Math.min(liberado(view.h),view.lv+ +v));view.body=corpo(view.h,view.lv);const s=ui.querySelector('.ficha'),top=s?s.scrollTop:0;render();const d=ui.querySelector('.ficha');if(d)d.scrollTop=top;return}
  if(a=='cont'){S=saved;saved=null;S.potions=S.potions||[];return go(S.pend?S.pend.type:'map')}
  if(a=='menu'){if(busy&&screen=='combat')return;if(S){saved=S;save();S=null}B=null;view=null;return go('menu')}
  if(a=='mute'){mute=!mute;return render()}if(a=='fast'){S.fast=!S.fast;return render()}
@@ -194,7 +198,7 @@ window.claude?.hot?.snapshot(()=>({}));
 fit();render();requestAnimationFrame(frame);
 /* rolagem por arrasto: funciona com a tela girada e escalada */
 let drag=null,dragged=false;
-ui.addEventListener('pointerdown',e=>{dragged=false;const el=e.target.closest('.grid,.cards');drag=el?{el,id:e.pointerId,x:e.clientX,y:e.clientY,top:el.scrollTop}:null});
+ui.addEventListener('pointerdown',e=>{dragged=false;const el=(e.target.closest('.ficha')||e.target.closest('.grid,.cards'));drag=el?{el,id:e.pointerId,x:e.clientX,y:e.clientY,top:el.scrollTop}:null});
 addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const s=G.getBoundingClientRect(),k=(rot?s.width:s.height)/540,d=(rot?drag.x-e.clientX:e.clientY-drag.y)/k;if(Math.abs(d)>8)dragged=true;if(dragged)drag.el.scrollTop=drag.top-d});
 addEventListener('pointerup',()=>drag=null);addEventListener('pointercancel',()=>drag=null);
 ui.addEventListener('click',e=>{if(dragged){e.stopPropagation();e.preventDefault();dragged=false}},true);

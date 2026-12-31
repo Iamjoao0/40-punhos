@@ -2,11 +2,12 @@ const SK=['#f2c9a0','#c98a5e','#8a5436'];
 const shade=(h,k)=>'#'+[1,3,5].map(i=>Math.max(0,Math.min(255,parseInt(h.slice(i,i+2),16)*k|0)).toString(16).padStart(2,'0')).join('');
 const cache={};
 /* lutador em pixel art 48x48; pose: 0,1 parado · 2 preparo · 3 soco · 4 chute · 5 dor */
-function sprite(o,pose){const key=[o.id,o.gi,pose].join();if(cache[key])return cache[key];
+function sprite(o,pose){const key=[o.id,o.gi,pose,o.sk|0].join();if(cache[key])return cache[key];
  const c=document.createElement('canvas');c.width=c.height=48;const g=c.getContext('2d'),sk=SK[o.skin],gi=o.gi,tr=o.trim;
  const R=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x|0,y|0,w,h)};
  const L=(x1,y1,x2,y2,w,col)=>{const n=Math.max(Math.abs(x2-x1),Math.abs(y2-y1))||1;for(let i=0;i<=n;i++)R(Math.round(x1+(x2-x1)*i/n)-(w>>1),Math.round(y1+(y2-y1)*i/n)-(w>>1),w,w,col)};
  const bob=pose==1?1:pose==8||pose==12?6:pose==18?5:0,lean=pose==3||pose==4||pose==14||pose==15||pose==19?3:pose==18?4:pose==2?-2:pose==5||pose==6?-4:pose==7?1:pose==8?4:0,hx=22+lean,hy=12+bob,wide=o.mk=='peso'?3:0;
+ if(o.sk)roupaAtras(o,R,L,hx,hy);
  /* perna de trás */L(20,32+bob,15,39,5,shade(gi,.55));L(15,39,13,45,4,shade(gi,.55));R(10,44,7,3,shade(tr,.6));
  /* braço de trás */const back=pose==16?[37,23]:pose==17?[5,16]:pose==19?[43,24]:pose==9?[41,28]:pose==13?[20,4]:pose==12?[30,34]:pose==10?[10,20]:pose==3?[13,27]:pose==5?[10,18]:[31,23+bob];L(19+lean,22+bob,back[0],back[1],4,shade(sk,.65));R(back[0]-2,back[1]-2,5,5,o.wp=='g'?shade(tr,.6):shade(sk,.65));
  /* tronco */for(let y=19;y<33;y++){const t=(y-19)/14,x=16+lean*(1-t)-wide;R(x,y+bob,13+wide*2-(t>.6?1:0),1,gi);R(x,y+bob,3,1,shade(gi,.7));R(x+10+wide*2,y+bob,2,1,shade(gi,1.25))}
@@ -30,6 +31,8 @@ function sprite(o,pose){const key=[o.id,o.gi,pose].join();if(cache[key])return c
  if(W=='n'){L(x,y,x+4,y-8,3,'#7a4a24');L(x+4,y-8,x+9,y-5,1,'#ccc');L(x+9,y-5,x+11,y+4,3,'#7a4a24')}
  if(W=='b'){L(x,y-14,x+5,y-6,2,'#8a5a2a');L(x+5,y-6,x+5,y+6,2,'#8a5a2a');L(x+5,y+6,x,y+14,2,'#8a5a2a');L(x,y-14,x,y+14,1,'#eee')}
  if(W=='l'){let px=x,py=y;for(let i=1;i<16;i++){const nx=x+(pose==3?i:i*.6),ny=y+Math.sin(i*.6)*(pose==3?2:5)+(pose==3?0:i*.9);L(px,py,nx|0,ny|0,1,'#9a5a2a');px=nx|0;py=ny|0}}
+ if('cmruo'.includes(W))objeto(W,x,y,R,L,tr,pose);
+ if(o.sk)roupaFrente(o,R,L,hx,hy);
  /* contorno */const s=g.getImageData(0,0,48,48),d=new Uint8ClampedArray(s.data),a=(X,Y)=>X>=0&&Y>=0&&X<48&&Y<48&&s.data[(Y*48+X)*4+3]>0;
  for(let Y=0;Y<48;Y++)for(let X=0;X<48;X++)if(!a(X,Y)&&(a(X-1,Y)||a(X+1,Y)||a(X,Y-1)||a(X,Y+1))){const i=(Y*48+X)*4;d[i]=18;d[i+1]=10;d[i+2]=24;d[i+3]=255}
  g.putImageData(new ImageData(d,48,48),0,0);return cache[key]=c}
@@ -76,7 +79,7 @@ function drawFx(g,e,t){const c=e.card,i=c.k,h=(i*137.5)%360,c1=rgb(h,62),c2=rgb(
  default:{arc(g,x0,y0+28,8+q*20,3+q*5,0,6.28,2+sh%3,c1);for(let k=0;k<n;k++){const a=k/n*6.28+t*5,r=30*(1-q)+6;px(g,x0+Math.cos(a)*r,y0+Math.sin(a)*r,3,3,c2)}}}
  g.globalAlpha=1}
 const artc={};
-function cardArt(c){const own=c.neutral&&(S?H():HEROES[0]),key=own?c.k+'_'+own.id:c.k;if(artc[key])return artc[key];const v=document.createElement('canvas');v.width=48;v.height=30;const g=v.getContext('2d'),hue=(c.h*47)%360,k=kind(c),o=own||HEROES[c.h];
+function cardArt(c){const own=c.neutral&&(S?H():HEROES[0]),key=own?c.k+'_'+own.id+'_'+(own.sk|0):c.k;if(artc[key])return artc[key];const v=document.createElement('canvas');v.width=48;v.height=30;const g=v.getContext('2d'),hue=(c.h*47)%360,k=kind(c),o=own||HEROES[c.h];
  for(let y=0;y<30;y++)px(g,0,y,48,1,`hsl(${hue},45%,${9+y*.6}%)`);
  const atk=c.f.a!==undefined,pose=!atk?2:k=='chute'||k=='joelho'?4:3,far=k=='tiro'||k=='chicote',self=['escudo','cura','furia','foco'].includes(k);
  g.drawImage(sprite(o,pose),self?0:far?-14:-6,-9);

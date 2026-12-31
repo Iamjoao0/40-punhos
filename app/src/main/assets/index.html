@@ -22,6 +22,14 @@ h1{font-size:56px;color:#ffd86a;text-shadow:4px 4px 0 #8a2438,8px 8px 0 #000}h2{
 #top{position:absolute;top:0;left:0;right:0;height:42px;background:#1a1228;border-bottom:3px solid #000;display:flex;align-items:center;gap:16px;padding:0 12px;z-index:8}
 #relics{position:absolute;top:48px;left:10px;display:flex;gap:6px;z-index:7}
 .rel{height:30px;min-width:30px;background:#2a1c44;border:2px solid #ffd86a;font-size:16px}.own{font-size:11px;padding:0 8px}
+.ficha{display:flex;flex-direction:column;align-items:center;gap:12px;overflow-y:auto;max-height:390px;width:96%;padding:6px;touch-action:none;flex:none}.ficha>*{flex:none}.ficha .cards{max-height:none;overflow:visible;flex:none}
+.titulo{color:#ffd86a;font-weight:700;letter-spacing:1px}.titulo span{font-size:18px;text-shadow:0 0 8px #ffb000}
+.mestre{width:680px;max-width:96%;background:linear-gradient(#2a1844,#130c22);border-color:#e0b048;box-shadow:0 0 18px #e0a02055}
+.trilha{height:8px;background:#0a0712;border:2px solid #6a5a9a;margin:6px 40px}.trilha i{display:block;height:100%;background:linear-gradient(90deg,#d8884a,#ffe878,#fff)}
+.roupas{display:flex;gap:6px;justify-content:center;margin-top:8px}.roupa{width:102px;background:radial-gradient(#3a2a60,#140e24);border:3px solid #5a4a86;padding:2px;pointer-events:auto;color:#fff;font:inherit}
+.roupa img{width:72px;height:72px;image-rendering:pixelated}.roupa b{display:block;font-size:9px;line-height:11px;min-height:22px}.roupa.r1{border-color:#c87838}.roupa.r2{border-color:#30e0d0}.roupa.r3{border-color:#ff50a0}.roupa.r4{border-color:#8a40e0}.roupa.r5{border-color:#ffd030;box-shadow:0 0 12px #ffc02088}
+.roupa.on{background:radial-gradient(#8a6a20,#2a1c10);transform:translateY(-4px);outline:2px solid #fff}.roupa.trava img{filter:brightness(0) opacity(.55)}
+.mcarta{display:flex;flex-direction:column;align-items:center;gap:4px;color:#ffd86a;padding-top:10px}.mcarta .card{border-color:#ffd030;box-shadow:0 0 10px #ffc02077}.mcarta.trava .card{filter:grayscale(1) brightness(.45)}
 .card{position:relative;width:112px;height:166px;flex:none;background:#241a30;border:3px solid #8a90a8;text-align:center;pointer-events:auto;box-shadow:0 5px 0 #0008}
 .atk{background:#3c1a26}.skl{background:#162c40}.r1{border-color:#4fd0ff}.r2{border-color:#ffc83a}
 .card .n{background:#e8c070;color:#1c1008;font-size:10px;font-weight:700;margin:3px 0 0;height:26px;display:flex;align-items:center;justify-content:center;padding:0 2px 0 14px;line-height:11px}.card .n.upg{background:#7ee08a}
@@ -62,4 +70,4 @@ h1{font-size:56px;color:#ffd86a;text-shadow:4px 4px 0 #8a2438,8px 8px 0 #000}h2{
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&display=swap">
 </head><body><div id="g"><canvas id="cv" width="320" height="180"></canvas><div id="ui"></div></div>
-<script src="data.js"></script><script src="mech.js"></script><script src="art.js"></script><script src="items.js"></script><script src="more.js"></script><script src="extra.js"></script><script src="novos.js"></script><script src="xadrez.js"></script><script src="moves.js"></script><script src="neutras.js"></script><script src="nerf.js"></script><script src="balance.js"></script><script src="game.js"></script><script src="coop.js"></script><script src="pwa.js"></script></body></html>
+<script src="data.js"></script><script src="mech.js"></script><script src="art.js"></script><script src="items.js"></script><script src="more.js"></script><script src="extra.js"></script><script src="novos.js"></script><script src="xadrez.js"></script><script src="novatos.js"></script><script src="mestria.js"></script><script src="moves.js"></script><script src="neutras.js"></script><script src="nerf.js"></script><script src="balance.js"></script><script src="game.js"></script><script src="coop.js"></script><script src="pwa.js"></script></body></html>
